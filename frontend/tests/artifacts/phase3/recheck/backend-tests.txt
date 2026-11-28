@@ -1,0 +1,17 @@
+test_health_and_search (test_api_http.LiveAPIContractTests.test_health_and_search) ... ok
+test_invalid_inputs_have_standard_errors_and_cors (test_api_http.LiveAPIContractTests.test_invalid_inputs_have_standard_errors_and_cors) ... ok
+test_preset_and_unknown_quotes (test_api_http.LiveAPIContractTests.test_preset_and_unknown_quotes) ... ok
+test_ranges_quote_alignment_and_ohlcv (test_api_http.LiveAPIContractTests.test_ranges_quote_alignment_and_ohlcv) ... ok
+test_sha256_payload_digest_survives_process_restart (test_final_regression.CrossProcessDeterminismTests.test_sha256_payload_digest_survives_process_restart) ... Cross-process deterministic payload: {"symbols": 10, "sha256": "dbf60b399ba0608fe47ca803554a5a64edc44673d8245ac7863cd6d36b9e0dd4"}
+ok
+test_all_instruments_have_consistent_daily_and_intraday_data (test_mock_data.MockDataTests.test_all_instruments_have_consistent_daily_and_intraday_data) ... ok
+test_history_ranges_and_ohlcv_consistency (test_mock_data.MockDataTests.test_history_ranges_and_ohlcv_consistency) ... ok
+test_invalid_symbol_and_range_are_rejected (test_mock_data.MockDataTests.test_invalid_symbol_and_range_are_rejected) ... ok
+test_preset_name_search_and_index_are_distinct (test_mock_data.MockDataTests.test_preset_name_search_and_index_are_distinct) ... ok
+test_response_models_validate_service_payloads (test_mock_data.MockDataTests.test_response_models_validate_service_payloads) ... ok
+test_unknown_legal_code_is_deterministic (test_mock_data.MockDataTests.test_unknown_legal_code_is_deterministic) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.752s
+
+OK

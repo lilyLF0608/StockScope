@@ -1,0 +1,329 @@
+{
+  "status": "PASS",
+  "browser": "local headless Chrome via CDP",
+  "checks": [
+    {
+      "name": "first_load_placeholders",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "default_index_and_inapplicable_metrics",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "responsive_1440",
+      "status": "PASS",
+      "detail": {
+        "width": 1440,
+        "scroll": 1425,
+        "chart": {
+          "x": 152.5,
+          "y": 456.78125,
+          "width": 1120,
+          "height": 420,
+          "top": 456.78125,
+          "right": 1272.5,
+          "bottom": 876.78125,
+          "left": 152.5
+        },
+        "metrics": "280px 280px 280px 280px"
+      }
+    },
+    {
+      "name": "responsive_1024",
+      "status": "PASS",
+      "detail": {
+        "width": 1024,
+        "scroll": 1009,
+        "chart": {
+          "x": 32,
+          "y": 456.78125,
+          "width": 945,
+          "height": 420,
+          "top": 456.78125,
+          "right": 977,
+          "bottom": 876.78125,
+          "left": 32
+        },
+        "metrics": "236.25px 236.25px 236.25px 236.25px"
+      }
+    },
+    {
+      "name": "responsive_390",
+      "status": "PASS",
+      "detail": {
+        "width": 390,
+        "scroll": 390,
+        "chart": {
+          "x": 20,
+          "y": 502,
+          "width": 350,
+          "height": 310,
+          "top": 502,
+          "right": 370,
+          "bottom": 812,
+          "left": 20
+        },
+        "metrics": "175px 175px"
+      }
+    },
+    {
+      "name": "code_search_enter",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "chinese_search_keyboard_and_bank_index_distinction",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "unknown_legal_symbol_click_suggestion",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "invalid_empty_search_and_escape",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "chinese_exact_name_search",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "period_分时",
+      "status": "PASS",
+      "detail": {
+        "expected_points": 48
+      }
+    },
+    {
+      "name": "period_5日",
+      "status": "PASS",
+      "detail": {
+        "expected_points": 5
+      }
+    },
+    {
+      "name": "period_1月",
+      "status": "PASS",
+      "detail": {
+        "expected_points": 20
+      }
+    },
+    {
+      "name": "period_1年",
+      "status": "PASS",
+      "detail": {
+        "expected_points": 240
+      }
+    },
+    {
+      "name": "candles_crosshair_ohlcv_zoom_drag",
+      "status": "PASS",
+      "detail": "2026-05-21开 240.02高 247.59低 239.69收 242.14量 3757.31万股"
+    },
+    {
+      "name": "color_and_type_toggle_keep_data_and_chart_instance",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "eight_formatted_metrics",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "loading_and_quote_search_race_protection",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "api_failure_retry_recovery",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "search_failure_retry_recovery",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "empty_chart_recovery",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "name": "mobile_suggestions_visible",
+      "status": "PASS",
+      "detail": {
+        "x": 20,
+        "y": 95.5,
+        "width": 350,
+        "height": 149.5,
+        "top": 95.5,
+        "right": 370,
+        "bottom": 245,
+        "left": 20
+      }
+    },
+    {
+      "name": "console_and_network",
+      "status": "PASS",
+      "detail": {
+        "uncaught_exceptions": 0,
+        "console_errors": 0,
+        "unexpected_browser_log_errors": 0,
+        "successful_api_responses": 35,
+        "intentional_failures": "601318 quote/history and search blocked during recovery tests",
+        "expected_network_error_logs": 0
+      }
+    }
+  ],
+  "api_responses": [
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=600519",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/600519/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/600519/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=%E5%B9%B3%E5%AE%89",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/000001/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/000001/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SH000001/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SH000001/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=600000",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/600000/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/600000/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=INVALID",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=%E6%B2%A1%E6%9C%89%E8%BF%99%E5%8F%AA%E8%82%A1%E7%A5%A8",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=%E5%AE%81%E5%BE%B7%E6%97%B6%E4%BB%A3",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/history?range=1D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/history?range=5D",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/history?range=1M",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/300750/history?range=1Y",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/000333/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/000333/history?range=1Y",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=000001",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/601318/history?range=1Y",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/601318/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=600519",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/history?range=1Y",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/quote",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/SZ399001/history?range=1Y",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/v1/stocks/search?q=%E8%B4%B5%E5%B7%9E%E8%8C%85%E5%8F%B0",
+      "status": 200
+    }
+  ]
+}

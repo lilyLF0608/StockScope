@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+
+# Node / Vite
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+# Environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.browser-profile/
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.swp
+*.log
+
+# Initial browser failure log contains a local user-profile path; keep local only.
+/frontend/tests/artifacts/phase3/browser-first-run.txt
+frontend/tests/artifacts/phase3/browser-first-run.json
+frontend/tests/artifacts/phase3/recheck/protected-after.json
+frontend/tests/artifacts/phase3/recheck/protected-before.json

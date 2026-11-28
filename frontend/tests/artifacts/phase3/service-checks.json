@@ -1,0 +1,38 @@
+[
+  {
+    "url": "http://127.0.0.1:5173/",
+    "status": 200,
+    "bytes": 605
+  },
+  {
+    "url": "http://127.0.0.1:8000/",
+    "status": 200,
+    "bytes": 43
+  },
+  {
+    "url": "http://127.0.0.1:8000/api/v1/health",
+    "status": 200,
+    "bytes": 83,
+    "json": {
+      "status": "ok",
+      "data_source": "mock",
+      "timestamp": "2026-11-27T09:10:19.665976+00:00"
+    }
+  },
+  {
+    "url": "http://127.0.0.1:8000/docs",
+    "status": 200,
+    "bytes": 1013
+  },
+  {
+    "url": "http://127.0.0.1:8000/openapi.json",
+    "status": 200,
+    "bytes": 6122
+  },
+  {
+    "url": "http://127.0.0.1:9222/json/version",
+    "status": 200,
+    "bytes": 464,
+    "browser": "Chrome/157.0.8103.50"
+  }
+]

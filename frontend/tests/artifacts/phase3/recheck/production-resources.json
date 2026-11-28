@@ -1,0 +1,36 @@
+[
+  {
+    "url": "http://127.0.0.1:4173/",
+    "status": 200
+  },
+  {
+    "url": "http://127.0.0.1:4173/favicon.svg",
+    "status": 200,
+    "bytes": 262,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "url": "http://127.0.0.1:4173/assets/index-B_RBiQ9v.js",
+    "status": 200,
+    "bytes": 416051,
+    "content_type": "text/javascript"
+  },
+  {
+    "url": "http://127.0.0.1:4173/assets/index-JL2FI4p0.css",
+    "status": 200,
+    "bytes": 15252,
+    "content_type": "text/css"
+  },
+  {
+    "url": "http://127.0.0.1:4173/licenses/NOTICE.txt",
+    "status": 200,
+    "bytes": 1029,
+    "content_type": "text/plain"
+  },
+  {
+    "url": "http://127.0.0.1:4173/licenses/lightweight-charts-LICENSE.txt",
+    "status": 200,
+    "bytes": 11347,
+    "content_type": "text/plain"
+  }
+]
