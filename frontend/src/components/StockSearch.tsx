@@ -9,6 +9,7 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
   const [results, setResults] = useState<SearchItem[]>([])
   const [status, setStatus] = useState('输入股票代码、名称或拼音别名')
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [active, setActive] = useState(-1)
   const [retry, setRetry] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -30,6 +31,7 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
     const controller = new AbortController()
     const term = query.trim()
     setResults([])
+    setFailed(false)
     setActive(-1)
     if (!term) {
       setLoading(false)
@@ -52,6 +54,7 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
         if (controller.signal.aborted || id !== requestId.current) return
         setLoading(false)
         enterPending.current = false
+        setFailed(true)
         setStatus(error instanceof Error ? error.message : '搜索失败，请重试。')
       })
     }, 280)
@@ -94,25 +97,25 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
     <form onSubmit={submit} role="search" className="search-form">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
       <input ref={input} role="combobox" aria-label="股票代码或名称" aria-autocomplete="list"
-        aria-expanded={open} aria-controls={listId} aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+        aria-expanded={open} aria-controls={open ? listId : undefined} aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
         placeholder="搜索 A 股 / 指数" autoComplete="off" maxLength={40} value={query}
         onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
-        onFocus={() => setOpen(true)} onChange={event => { requestId.current++; enterPending.current = false; setQuery(event.target.value); setLoading(true); setResults([]); setOpen(true) }}
+        onFocus={() => setOpen(true)} onChange={event => { requestId.current++; enterPending.current = false; setQuery(event.target.value); setLoading(true); setResults([]); setActive(-1); setFailed(false); setOpen(true) }}
         onKeyDown={keyDown} />
-      <button type="submit" aria-label="查询股票" className="search-submit">{loading ? '…' : '↵'}</button>
+      <button type="submit" aria-label="查询股票" className="search-submit">{loading ? <span className="spinner" aria-hidden="true" /> : '↵'}</button>
     </form>
-    {open && <div className="search-dropdown">
+    {open && <div className="search-dropdown" data-state={loading ? 'loading' : failed ? 'error' : results.length ? 'results' : query.trim() ? 'empty' : 'idle'}>
       <div className="search-caption">A 股与境内指数 <span>模拟数据</span></div>
-      <ul id={listId} role="listbox" aria-label="搜索建议">
+      <ul id={listId} role="listbox" aria-label="搜索建议" aria-busy={loading}>
         {results.map((item, index) => <li key={item.symbol} id={`${listId}-${index}`} role="option" aria-selected={index === active}
           onPointerMove={() => setActive(index)}>
           <button type="button" tabIndex={-1} onClick={() => choose(item.symbol)}>
-            <span>{item.name}<small>{item.exchange} · {item.market === 'INDEX' ? '指数' : 'A 股'}</small></span>
-            <span className="mono">{item.symbol}</span>
+            <span className="search-result-name">{item.name}<small>{item.exchange} · {item.market === 'INDEX' ? '指数' : 'A 股'}</small></span>
+            <span className="search-result-code mono">{item.symbol}</span>
           </button>
         </li>)}
       </ul>
-      {status && <p role="status" className="search-status">{status}</p>}
+      {status && <p role="status" className="search-status"><span className="state-icon" aria-hidden="true">{loading ? <span className="spinner" /> : failed ? '!' : query.trim() ? '∅' : '⌕'}</span><span><strong>{loading ? '正在查找标的' : failed ? '搜索暂不可用' : query.trim() ? '未找到标的' : '搜索市场'}</strong>{status}</span></p>}
       {!loading && !results.length && query.trim() && <button className="text-button search-retry" onClick={() => setRetry(value => value + 1)}>重新搜索</button>}
       <div className="search-hint">↑ ↓ 选择 <span>Enter 确认 · Esc 关闭</span></div>
     </div>}
