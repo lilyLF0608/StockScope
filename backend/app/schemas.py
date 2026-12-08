@@ -67,3 +67,63 @@ class ErrorDetail(APIModel):
 
 class ErrorResponse(APIModel):
     error: ErrorDetail
+
+
+class IntelFetchRequest(APIModel):
+    query: str = Field(min_length=1, max_length=16)
+
+
+class IntelSourceFetchResult(APIModel):
+    source: str
+    status: Literal["success", "partial", "failed", "skipped", "pending", "running"]
+    started_at: str | None = None
+    ended_at: str | None = None
+    fetched: int = Field(ge=0)
+    inserted: int = Field(ge=0)
+    skipped: int = Field(ge=0)
+    retries: int = Field(default=0, ge=0)
+    error: str | None = None
+
+
+class IntelFetchResponse(APIModel):
+    query: str
+    fetched: int = Field(ge=0)
+    inserted: int = Field(ge=0)
+    skipped: int = Field(ge=0)
+    errors: list[str] = Field(default_factory=list)
+    run_id: str = ""
+    trigger: Literal["manual", "scheduled"] = "manual"
+    status: Literal["success", "partial", "failed", "skipped", "running"] = "success"
+    started_at: str = ""
+    ended_at: str = ""
+    source_results: list[IntelSourceFetchResult] = Field(default_factory=list)
+
+
+class IntelItem(APIModel):
+    id: int
+    stock_code: str
+    source: str
+    title: str
+    raw_content: str
+    clean_content: str
+    url: str
+    published_at: str
+    fetched_at: str
+    hot_score: float = 0.0
+
+
+class IntelListResponse(APIModel):
+    total: int = Field(ge=0)
+    items: list[IntelItem]
+
+
+class IntelSchedulerStatus(APIModel):
+    enabled: bool
+    interval_seconds: int = Field(ge=60)
+    stock_codes: list[str]
+    last_run_at: str | None = None
+    last_inserted: int = Field(ge=0)
+    last_error: str | None = None
+    last_run_id: str | None = None
+    last_status: Literal["success", "partial", "failed", "skipped"] | None = None
+    last_source_results: list[IntelSourceFetchResult] = Field(default_factory=list)

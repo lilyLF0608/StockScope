@@ -1,18 +1,32 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from datetime import datetime, timezone
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from app.adapters.eastmoney_news_adapter import EastmoneyNewsError
+from app.adapters.cninfo_announcement_adapter import CninfoAnnouncementError
+from app.adapters.tavily_search_adapter import TavilySearchError
+from app.routers.intel import router as intel_router
+from app.services.intel_scheduler import intel_scheduler
 
 from app.adapters.mock_data_adapter import InvalidSymbolError, UnknownSymbolError
 from app.routers.stocks import router as stocks_router
 from app.schemas import HealthResponse
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    intel_scheduler.start()
+    yield
+    await intel_scheduler.stop()
+
+
 app = FastAPI(
     title="StockScope API",
     description="A 股及境内指数的本地 Mock 行情 API。所有行情数据均为模拟数据。",
     version="1.0.0",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -21,10 +35,26 @@ app.add_middleware(
         "http://localhost:5173",
         "https://stockscope-en5.pages.dev",
     ],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 app.include_router(stocks_router)
+app.include_router(intel_router)
+
+
+@app.exception_handler(EastmoneyNewsError)
+async def eastmoney_error_handler(_: Request, exc: EastmoneyNewsError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": {"code": "intel_source_unavailable", "message": str(exc)}})
+
+
+@app.exception_handler(CninfoAnnouncementError)
+async def cninfo_error_handler(_: Request, exc: CninfoAnnouncementError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": {"code": "intel_source_unavailable", "message": str(exc)}})
+
+
+@app.exception_handler(TavilySearchError)
+async def tavily_error_handler(_: Request, exc: TavilySearchError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": {"code": "intel_source_unavailable", "message": str(exc)}})
 
 
 @app.exception_handler(InvalidSymbolError)

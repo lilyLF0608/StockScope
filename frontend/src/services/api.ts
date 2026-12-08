@@ -32,3 +32,91 @@ export function getHistory(symbol: string, range: HistoryResponse['range'], sign
   return request<HistoryResponse>(`/stocks/${encodeURIComponent(symbol)}/history?range=${range}`, signal)
 }
 
+export interface IntelItem {
+  id: number
+  stock_code: string
+  source: string
+  title: string
+  raw_content: string
+  clean_content: string
+  url: string
+  published_at: string
+  fetched_at: string
+  hot_score: number
+}
+
+export interface IntelListResponse { total: number; items: IntelItem[] }
+export type FetchStatus = 'success' | 'partial' | 'partial_success' | 'failed' | 'skipped' | 'pending' | 'running'
+
+export interface IntelSourceFetchResult {
+  source: 'eastmoney_news' | 'cninfo_announcement' | 'tavily_search' | string
+  status: FetchStatus
+  started_at: string | null
+  ended_at: string | null
+  fetched: number
+  inserted: number
+  skipped: number
+  retries: number
+  error: string | null
+}
+
+export interface IntelFetchResponse {
+  query: string
+  fetched: number
+  inserted: number
+  skipped: number
+  errors?: string[]
+  run_id?: string
+  trigger?: 'manual' | 'scheduled'
+  status?: FetchStatus
+  started_at?: string
+  ended_at?: string
+  source_results?: IntelSourceFetchResult[]
+}
+export interface IntelSchedulerStatus {
+  enabled: boolean
+  interval_seconds: number
+  stock_codes: string[]
+  last_run_at: string | null
+  last_inserted: number
+  last_error: string | null
+  last_run_id?: string | null
+  last_status?: FetchStatus | null
+  last_source_results?: IntelSourceFetchResult[]
+}
+
+async function intelRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+      signal: AbortSignal.timeout(20000),
+    })
+  } catch {
+    throw new Error('场外资讯服务连接失败或超时，请检查后端服务后重试。')
+  }
+  const body = await response.json().catch(() => ({})) as T & { error?: { message?: string } }
+  if (!response.ok) throw new Error(body.error?.message ?? `请求失败（HTTP ${response.status}）`)
+  return body
+}
+
+export function fetchIntel(query: string): Promise<IntelFetchResponse> {
+  return intelRequest<IntelFetchResponse>('/intel/fetch', { method: 'POST', body: JSON.stringify({ query }) })
+}
+
+export function getIntelFetchRun(runId: string): Promise<IntelFetchResponse> {
+  return intelRequest<IntelFetchResponse>(`/intel/runs/${encodeURIComponent(runId)}`)
+}
+
+export function getIntel(query: string, limit = 50, source: 'all' | 'news' | 'announcement' | 'search' = 'all', sort: 'time' | 'hot' = 'time'): Promise<IntelListResponse> {
+  const params = new URLSearchParams({ limit: String(limit), source, sort })
+  if (query) params.set('query', query)
+  const suffix = `?${params.toString()}`
+  return intelRequest<IntelListResponse>(`/intel${suffix}`)
+}
+
+export function getIntelSchedulerStatus(): Promise<IntelSchedulerStatus> {
+  return intelRequest<IntelSchedulerStatus>('/intel/scheduler')
+}
+

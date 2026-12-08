@@ -10,6 +10,7 @@ async function loadUtility(name) {
 }
 const format = await loadUtility('format')
 const market = await loadUtility('market')
+const intelStatus = await loadUtility('intelStatus')
 
 test('civil dates do not shift and intraday timestamps display Beijing time', () => {
   assert.equal(format.displayTime('2026-11-27'), '2026-11-27')
@@ -33,4 +34,34 @@ test('color modes reverse semantic colors and keep zero neutral', () => {
   assert.equal(market.directionColor(0, cn), cn.neutral)
   assert.equal(market.directionColor(-1, cn), cn.down)
   assert.equal(market.directionColor(1, international), international.up)
+})
+
+test('fetch statuses distinguish success, partial success, failure, and skipped', () => {
+  assert.equal(intelStatus.normalizeFetchStatus('success'), 'success')
+  assert.equal(intelStatus.normalizeFetchStatus('partial'), 'partial_success')
+  assert.equal(intelStatus.normalizeFetchStatus('partial_success'), 'partial_success')
+  assert.equal(intelStatus.normalizeFetchStatus('failed'), 'failed')
+  assert.equal(intelStatus.normalizeFetchStatus('skipped'), 'skipped')
+  assert.equal(intelStatus.fetchStatusLabel('partial'), '部分成功')
+})
+
+test('Tavily result timestamp is marked unverified and fetch time is separate', () => {
+  const shown = intelStatus.articleTimeDisplay({
+    source: 'tavily_search',
+    published_at: '2026-12-08 18:25',
+    fetched_at: '2026-12-08T10:25:45.436081+00:00',
+  })
+  assert.equal(shown.label, '网页时间（未核实）')
+  assert.match(shown.fetchedAt, /系统抓取于/)
+  assert.equal(intelStatus.articleTimeDisplay({
+    source: 'eastmoney_news',
+    published_at: '2026-12-08 18:25',
+    fetched_at: '2026-12-08T10:25:45.436081+00:00',
+  }).label, '发布时间')
+})
+
+test('source errors get concise user guidance while detail remains available', () => {
+  assert.equal(intelStatus.friendlyFetchError('HTTP 429'), '上游请求过于频繁，请稍后重试。')
+  assert.equal(intelStatus.friendlyFetchError('ssl UNEXPECTED_EOF_WHILE_READING'), '安全连接中断，请稍后重试。')
+  assert.equal(intelStatus.friendlyFetchError('未配置 TAVILY_API_KEY'), '未启用，已跳过本次搜索。')
 })
