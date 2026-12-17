@@ -5,17 +5,34 @@ from __future__ import annotations
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 from typing import Iterable
 from uuid import uuid4
 
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "stock_intel.db"
+_PROJECT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "stock_intel.db"
+DEFAULT_DB_PATH = Path(os.getenv("STOCKSCOPE_DB_PATH", str(_PROJECT_DB_PATH))).expanduser()
+
+
+def _require_railway_volume(db_path: Path) -> None:
+    """Prevent a missing Railway mount from becoming a new empty database."""
+    railway_environment = any(os.getenv(name) for name in (
+        "RAILWAY_ENVIRONMENT", "RAILWAY_PROJECT_ID", "RAILWAY_SERVICE_ID",
+    ))
+    if not railway_environment:
+        return
+
+    volume_path = Path("/app/data")
+    if db_path.resolve().parent != volume_path.resolve() or not volume_path.is_mount():
+        raise RuntimeError("Railway persistent volume is missing or database path is outside /app/data")
 
 
 class IntelStore:
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH) -> None:
         self.db_path = Path(db_path)
+        if self.db_path.resolve() == DEFAULT_DB_PATH.resolve():
+            _require_railway_volume(self.db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 

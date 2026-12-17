@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from fastapi import FastAPI
 from datetime import datetime, timezone
 from fastapi import Request
@@ -14,9 +15,13 @@ from app.services.intel_scheduler import intel_scheduler
 from app.adapters.mock_data_adapter import InvalidSymbolError, UnknownSymbolError
 from app.routers.stocks import router as stocks_router
 from app.schemas import HealthResponse
+from app.adapters.market_data_adapter import MarketSourceError
+from app.routers.market import router as market_router
+from app.routers.market import get_market_store
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_market_store().initialize()
     intel_scheduler.start()
     yield
     await intel_scheduler.stop()
@@ -28,18 +33,24 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "STOCKSCOPE_CORS_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173,https://stockscope-en5.pages.dev",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5173",
-        "http://localhost:5173",
-        "https://stockscope-en5.pages.dev",
-    ],
+    allow_origins=cors_origins,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 app.include_router(stocks_router)
 app.include_router(intel_router)
+app.include_router(market_router)
 
 
 @app.exception_handler(EastmoneyNewsError)
@@ -55,6 +66,11 @@ async def cninfo_error_handler(_: Request, exc: CninfoAnnouncementError) -> JSON
 @app.exception_handler(TavilySearchError)
 async def tavily_error_handler(_: Request, exc: TavilySearchError) -> JSONResponse:
     return JSONResponse(status_code=502, content={"error": {"code": "intel_source_unavailable", "message": str(exc)}})
+
+
+@app.exception_handler(MarketSourceError)
+async def market_source_error_handler(_: Request, exc: MarketSourceError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": {"code": "market_source_unavailable", "message": str(exc)}})
 
 
 @app.exception_handler(InvalidSymbolError)

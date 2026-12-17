@@ -11,6 +11,17 @@ async function loadUtility(name) {
 const format = await loadUtility('format')
 const market = await loadUtility('market')
 const intelStatus = await loadUtility('intelStatus')
+const marketPrice = await loadUtility('marketPrice')
+const requestGuard = await loadUtility('requestGuard')
+
+test('market price labels distinguish a live quote from a completed close and history', () => {
+  assert.deepEqual(marketPrice.priceStatusLabel, {
+    live: '实时报价', recent_close: '最近收盘', historical: '历史行情', unavailable: '行情暂不可用',
+  })
+  assert.equal(marketPrice.priceSourceLabel('sina_daily'), '新浪历史行情')
+  assert.equal(marketPrice.priceSourceLabel('sina_index_daily'), '新浪历史行情')
+  assert.equal(marketPrice.priceSourceLabel('tencent_quote'), '腾讯财经')
+})
 
 test('civil dates do not shift and intraday timestamps display Beijing time', () => {
   assert.equal(format.displayTime('2026-11-27'), '2026-11-27')
@@ -26,6 +37,26 @@ test('missing and nonfinite metrics never render undefined or NaN', () => {
     assert.equal(format.price(value), '—')
     assert.equal(format.compact(value), '—')
   }
+})
+test('an older quote response cannot overwrite a newer response that finished first', async () => {
+  let latestRequestId = 0
+  let displayedPrice
+  const olderRequestId = ++latestRequestId
+  const newerRequestId = ++latestRequestId
+  const commit = (requestId, quote) => {
+    if (requestGuard.isLatestRequest(requestId, latestRequestId, false)) displayedPrice = quote.latest_price
+  }
+  const olderResponse = new Promise(resolve => setTimeout(() => resolve({ latest_price: 1508.07 }), 10))
+  const newerResponse = Promise.resolve({ latest_price: 1508.00 })
+  commit(newerRequestId, await newerResponse)
+  commit(olderRequestId, await olderResponse)
+  assert.equal(displayedPrice, 1508.00)
+  assert.equal(requestGuard.isLatestRequest(2, 2, true), false)
+})
+test('quote output formats two decimals while retaining the raw API value', () => {
+  const latestPrice = 1508.07
+  assert.equal(format.price(latestPrice), '1,508.07')
+  assert.equal(String(latestPrice), '1508.07')
 })
 test('color modes reverse semantic colors and keep zero neutral', () => {
   const cn = market.marketColors('red-up'), international = market.marketColors('green-up')

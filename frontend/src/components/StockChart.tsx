@@ -1,144 +1,135 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AreaSeries, CandlestickSeries, HistogramSeries, ColorType, CrosshairMode,
-  createChart, isBusinessDay, isUTCTimestamp, LineStyle,
+  CandlestickSeries, HistogramSeries, LineSeries, ColorType, CrosshairMode,
+  createChart, createSeriesMarkers,
 } from 'lightweight-charts'
-import type { IChartApi, ISeriesApi, Time, UTCTimestamp, MouseEventParams } from 'lightweight-charts'
-import type { HistoryPoint, HistoryResponse } from '../types/stock'
+import type { SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts'
+import type { Indicator, MarketBar, MarketHistory, MarketEvent } from '../types/market'
 import type { MarketColors } from '../utils/market'
 import { directionColor } from '../utils/market'
 import { compact, displayTime, price } from '../utils/format'
-import type { ChartType } from './ChartToolbar'
+import type { IndicatorGroup } from './ChartToolbar'
 
-function chartTime(value: string): Time {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : Math.floor(Date.parse(value) / 1000) as UTCTimestamp
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' })
+const minuteFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const lineColors = ['#f1bd61', '#6ad6ec', '#ba9ff8', '#f387aa']
+const groups = {
+  MA: ['ma5', 'ma10', 'ma20', 'ma60'],
+  MACD: ['dif', 'dea', 'macd'],
+  RSI: ['rsi6', 'rsi12', 'rsi24'],
+} satisfies Record<IndicatorGroup, Indicator[]>
+const empty: MarketBar[] = []
+
+export interface MarketChartEvent {
+  timestamp: string
+  label: string
 }
 
-function timeKey(value: Time): string {
-  if (isBusinessDay(value)) return `${value.year}-${String(value.month).padStart(2, '0')}-${String(value.day).padStart(2, '0')}`
-  return String(value)
-}
-
-function timeLabel(value: Time): string {
-  return isUTCTimestamp(value) ? displayTime(new Date(value * 1000).toISOString()) : timeKey(value)
-}
-
-interface ChartInstance {
-  chart: IChartApi
-  area: ISeriesApi<'Area'>
-  candles: ISeriesApi<'Candlestick'>
-  volume: ISeriesApi<'Histogram'>
-}
-
-const EMPTY: HistoryPoint[] = []
-
-export function StockChart({ history, type, colors, loading, change = 0, onRetry }: {
-  history?: HistoryResponse; type: ChartType; colors: MarketColors; loading: boolean; change?: number; onRetry: () => void
+export function StockChart({ history, visible, colors, loading, error, onRetry, events }: {
+  history?: MarketHistory
+  visible: Record<IndicatorGroup, boolean>
+  colors: MarketColors
+  loading: boolean
+  error?: string
+  onRetry: () => void
+  events?: readonly MarketEvent[]
 }) {
   const container = useRef<HTMLDivElement>(null)
-  const instance = useRef<ChartInstance | null>(null)
-  const lookup = useRef(new Map<string, HistoryPoint>())
-  const [hovered, setHovered] = useState<HistoryPoint | null>(null)
-  const [chartError, setChartError] = useState('')
-  const [generation, setGeneration] = useState(0)
-  const points = history?.points ?? EMPTY
-  const current = hovered ?? points.at(-1)
+  const [hovered, setHovered] = useState<MarketBar | null>(null)
+  const points = history?.items ?? empty
+  const current = hovered && points.some(point => point.timestamp === hovered.timestamp && point.symbol === hovered.symbol) ? hovered : points.at(-1)
+  const daily = history?.interval === '1d'
+  const indicatorBar = current && !current.is_complete && current.timestamp === points.at(-1)?.timestamp
+    ? [...points].reverse().find(point => point.is_complete)
+    : current
 
   useEffect(() => {
     const element = container.current
-    if (!element) return
-    let chart: IChartApi | null = null
-    let observer: ResizeObserver | null = null
-    let crosshair: ((param: MouseEventParams<Time>) => void) | null = null
-    try {
-      const theme = getComputedStyle(element)
-      const token = (name: string) => theme.getPropertyValue(name).trim()
-      chart = createChart(element, {
-        width: Math.max(element.clientWidth, 1), height: Math.max(element.clientHeight, 300),
-        layout: { background: { type: ColorType.Solid, color: token('--chart-bg') }, textColor: token('--muted'),
-          fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif', fontSize: 11,
-          attributionLogo: true, panes: { separatorColor: token('--line'), separatorHoverColor: token('--surface-hover'), enableResize: false } },
-        grid: { vertLines: { color: token('--chart-grid-vertical') }, horzLines: { color: token('--chart-grid-horizontal') } },
-        crosshair: { mode: CrosshairMode.Normal, vertLine: { color: token('--chart-crosshair'), width: 1, style: LineStyle.Dashed, labelBackgroundColor: token('--surface-hover') },
-          horzLine: { color: token('--chart-crosshair'), width: 1, style: LineStyle.Dashed, labelBackgroundColor: token('--surface-hover') } },
-        rightPriceScale: { borderColor: token('--line'), minimumWidth: 72, scaleMargins: { top: 0.12, bottom: 0.08 } },
-        timeScale: { borderColor: token('--line'), timeVisible: true, secondsVisible: false, rightOffset: 3, barSpacing: 9, minBarSpacing: 0.5,
-          tickMarkFormatter: (time: Time) => isUTCTimestamp(time) ? timeLabel(time).slice(-5) : timeKey(time).slice(5) },
-        localization: { locale: 'zh-CN', timeFormatter: timeLabel },
-        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+    if (!element || !points.length) return
+    const style = getComputedStyle(element)
+    const color = (token: string) => style.getPropertyValue(token).trim()
+    const toTime = (stamp: string): Time => daily ? dayFormat.format(new Date(stamp)) :
+      Math.floor(Date.parse(stamp) / 1000) as UTCTimestamp
+    const chart = createChart(element, {
+      autoSize: true,
+      layout: { background: { type: ColorType.Solid, color: color('--chart-bg') }, textColor: color('--muted'),
+        attributionLogo: true, panes: { separatorColor: color('--line'), enableResize: true } },
+      grid: { vertLines: { color: color('--chart-grid-vertical') }, horzLines: { color: color('--chart-grid-horizontal') } },
+      crosshair: { mode: CrosshairMode.Normal },
+      rightPriceScale: { minimumWidth: 68, borderColor: color('--line') },
+      timeScale: { timeVisible: !daily, secondsVisible: false, borderColor: color('--line'),
+        tickMarkFormatter: (time: Time) => typeof time === 'number' ? minuteFormat.format(new Date(time * 1000)) : null },
+      localization: { locale: 'zh-CN', timeFormatter: (time: Time) => typeof time === 'number'
+        ? displayTime(new Date(time * 1000).toISOString()) : String(typeof time === 'string' ? time : dayFormat.format(new Date(Date.UTC(time.year, time.month - 1, time.day)))) },
+    })
+    const candles = chart.addSeries(CandlestickSeries, {
+      upColor: colors.up, downColor: colors.down, wickUpColor: colors.up, wickDownColor: colors.down, borderVisible: false,
+    })
+    candles.setData(points.map(({ timestamp, open, high, low, close }) => ({ time: toTime(timestamp), open, high, low, close })))
+    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceLineVisible: false }, 1)
+    volume.setData(points.map(point => ({ time: toTime(point.timestamp), value: point.volume,
+      color: directionColor(point.close - point.open, colors) })))
+    chart.panes()[0].setStretchFactor(4)
+    chart.panes()[1].setStretchFactor(1)
+    let nextPane = 2
+    for (const group of ['MA', 'MACD', 'RSI'] as const) {
+      if (!visible[group]) continue
+      const pane = group === 'MA' ? 0 : nextPane++
+      groups[group].forEach((key, index) => {
+        const options = { title: key.toUpperCase(), priceLineVisible: false, lastValueVisible: false }
+        const series = key === 'macd'
+          ? chart.addSeries(HistogramSeries, { ...options, color: lineColors[index] }, pane)
+          : chart.addSeries(LineSeries, { ...options, color: lineColors[index], lineWidth: 1 }, pane)
+        series.setData(points.map(point => {
+          const time = toTime(point.timestamp)
+          const value = point.indicators?.[key]
+          return value == null ? { time } : { time, value }
+        }))
       })
-      const area = chart.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: true, priceLineWidth: 1, priceLineStyle: LineStyle.Dashed,
-        crosshairMarkerVisible: true, crosshairMarkerRadius: 4, crosshairMarkerBorderWidth: 2,
-        crosshairMarkerBorderColor: token('--text'), crosshairMarkerBackgroundColor: token('--blue'),
-        priceFormat: { type: 'price', precision: 2, minMove: 0.01 } }, 0)
-      const candles = chart.addSeries(CandlestickSeries, { visible: false, borderVisible: false, wickVisible: true,
-        priceLineVisible: true, priceLineWidth: 1, priceLineStyle: LineStyle.Dashed, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } }, 0)
-      const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false }, 1)
-      chart.panes()[0].setStretchFactor(4)
-      chart.panes()[1].setStretchFactor(1)
-      volume.priceScale().applyOptions({ scaleMargins: { top: 0.15, bottom: 0 } })
-      crosshair = param => setHovered(param.time === undefined ? null : lookup.current.get(timeKey(param.time)) ?? null)
-      chart.subscribeCrosshairMove(crosshair)
-      instance.current = { chart, area, candles, volume }
-      observer = new ResizeObserver(entries => {
-        const rect = entries[0]?.contentRect
-        if (rect && rect.width > 0 && rect.height > 0) {
-          chart?.resize(Math.floor(rect.width), Math.floor(rect.height))
-          chart?.timeScale().fitContent()
-        }
-      })
-      observer.observe(element)
-    } catch {
-      setChartError('图表初始化失败，请重新加载图表。')
+      if (pane) chart.panes()[pane].setStretchFactor(1.5)
     }
-    return () => {
-      observer?.disconnect()
-      if (chart && crosshair) chart.unsubscribeCrosshairMove(crosshair)
-      chart?.remove()
-      instance.current = null
-    }
-  }, [generation])
+    const byTime = new Map(points.map(point => [String(toTime(point.timestamp)), point]))
+    const dailyEvents = daily && history?.coverage === 'available' ? events ?? [] : []
+    const markers = dailyEvents.filter(event =>
+      event.status === 'available' && event.symbol === history?.symbol &&
+      event.evidence?.interval === '1d' && event.evidence.is_complete === 1 &&
+      (event.evidence.direction === 'up' || event.evidence.direction === 'down') &&
+      event.event_type.endsWith(event.evidence.direction === 'up' ? '_up' : '_down') &&
+      points.some(point => point.timestamp === event.timestamp && point.is_complete && point.source === event.source),
+    ).map((event): SeriesMarker<Time> => ({
+      time: toTime(event.timestamp), text: event.event_type.replace('volume_up', '放量上涨').replace('volume_down', '放量下跌').replace('volume_shrink_up', '缩量上涨').replace('volume_shrink_down', '缩量下跌').replace('limit_up', '涨停').replace('limit_down', '跌停'), color: color('--blue'), position: 'aboveBar', shape: 'circle',
+    })).filter(marker => byTime.has(String(marker.time))).sort((left, right) => String(left.time).localeCompare(String(right.time)))
+    if (markers.length) createSeriesMarkers(candles, markers)
+    chart.subscribeCrosshairMove(({ time, seriesData }) => {
+      const candle = seriesData.get(candles)
+      const shares = seriesData.get(volume)
+      const bar = time == null ? undefined : byTime.get(typeof time === 'object' ?
+        dayFormat.format(new Date(Date.UTC(time.year, time.month - 1, time.day))) : String(time))
+      setHovered(bar && candle && shares ? { ...bar, ...candle, volume: 'value' in shares ? shares.value : bar.volume } : null)
+    })
+    chart.timeScale().fitContent()
+    if (points.length > 100) chart.timeScale().setVisibleLogicalRange({ from: points.length - 100, to: points.length + 2 })
+    return () => chart.remove()
+  }, [points, daily, history, colors, visible, events])
 
-  useEffect(() => {
-    const active = instance.current
-    if (!active) return
-    try {
-      lookup.current = new Map(points.map(point => [timeKey(chartTime(point.time)), point]))
-      active.area.setData(points.map(point => ({ time: chartTime(point.time), value: point.close })))
-      active.candles.setData(points.map(point => ({ ...point, time: chartTime(point.time) })))
-      active.chart.timeScale().fitContent()
-      active.chart.timeScale().applyOptions({ timeVisible: history?.range === '1D' })
-      setHovered(null)
-      setChartError('')
-    } catch {
-      setChartError('图表数据格式异常，请重新请求行情。')
-    }
-  }, [points, history?.range, generation])
-
-  useEffect(() => {
-    const active = instance.current
-    if (!active) return
-    const blue = getComputedStyle(container.current!).getPropertyValue('--blue').trim()
-    active.area.applyOptions({ visible: type === 'area', lineColor: blue, priceLineColor: blue,
-      topColor: `${blue}52`, bottomColor: `${blue}00` })
-    active.candles.applyOptions({ visible: type === 'candles', upColor: colors.up, downColor: colors.down,
-      wickUpColor: colors.up, wickDownColor: colors.down })
-    active.volume.setData(points.map(point => ({ time: chartTime(point.time), value: point.volume,
-      color: `${directionColor(point.close - point.open, colors)}A6` })))
-  }, [colors, type, points, change, generation])
-
-  return <div className="stock-chart" aria-label="专业行情图表" aria-busy={loading} data-range={history?.range} data-points={points.length}>
-    <div className="chart-legend" aria-live="off" data-hovered={hovered !== null}>
-      <span className="legend-state"><span aria-hidden="true" />{hovered ? '游标数据' : '末点数据'}</span>
-      <span className="legend-time mono">{current ? displayTime(current.time) : '—'}</span>
-      {([['开', current?.open], ['高', current?.high], ['低', current?.low], ['收', current?.close]] as const).map(([label, value]) =>
-        <span key={label}>{label} <b className="mono" style={label === '收' && current ? { color: directionColor(current.close - current.open, colors) } : undefined}>{price(value)}</b></span>)}
-      <span>量 <b className="mono">{compact(current?.volume, '股')}</b></span>
+  return <div className="stock-chart" aria-label="专业行情图表" aria-busy={loading} data-symbol={history?.symbol}
+    data-interval={history?.interval} data-points={points.length}>
+    <div className="chart-legend" data-hovered={hovered !== null}>
+      <span className="legend-time mono">{current ? (daily ? dayFormat.format(new Date(current.timestamp)) : displayTime(current.timestamp)) : '—'}</span>
+      {(['open', 'high', 'low', 'close'] as const).map((key, index) =>
+        <span key={key}>{['开', '高', '低', '收'][index]} <b data-value={key} className="mono">{price(current?.[key])}</b></span>)}
+      <span>量 <b className="mono" data-volume={current?.volume}>{compact(current?.volume, '股')}</b></span>
+      {current && !current.is_complete && <span>未收盘</span>}
     </div>
-    <div className="chart-canvas" ref={container} data-testid="chart-canvas" />
-    {(loading || chartError || !points.length) && <div className="chart-overlay" role={chartError ? 'alert' : 'status'}>
-      {loading ? <><span className="spinner" />正在加载行情图表…</> : chartError ? <><span>{chartError}</span><button className="text-button" onClick={() => { setChartError(''); setGeneration(value => value + 1); onRetry() }}>重试</button></> : <><span>暂无可展示的历史行情</span><button className="text-button" onClick={onRetry}>重新加载</button></>}
+    <div className="chart-indicators">
+      {indicatorBar && indicatorBar !== current && <span>指标截至 {daily ? dayFormat.format(new Date(indicatorBar.timestamp)) : displayTime(indicatorBar.end_at)}</span>}
+      {(['MA', 'MACD', 'RSI'] as const).filter(group => visible[group]).map(group =>
+        <div key={group} data-indicator={group}>{groups[group].map((key, index) =>
+          <span key={key} style={{ color: lineColors[index] }}>{key.toUpperCase()} <b data-value={key}>{price(indicatorBar?.indicators?.[key])}</b></span>)}</div>)}
+    </div>
+    <div className={`chart-canvas${visible.MACD || visible.RSI ? ' chart-canvas-expanded' : ''}`} ref={container} data-testid="chart-canvas" />
+    {(loading || error || !points.length) && <div className="chart-overlay" role={error ? 'alert' : 'status'}>
+      {loading ? '正在加载行情图表…' : <>{error ?? '该区间暂无历史行情'} <button className="text-button" onClick={onRetry}>重新加载</button></>}
     </div>}
     <div className="chart-caption"><span>成交量（股） · 北京时间</span><span>滚轮缩放 · 拖动平移</span></div>
   </div>

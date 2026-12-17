@@ -139,6 +139,17 @@ h1, h2, p { margin: 0; }
 .chart-legend b { font-weight: 400; color: var(--text); margin-left: 3px; }
 .legend-time { margin-right: auto; }
 .chart-canvas { width: 100%; height: 420px; }
+.chart-canvas.chart-canvas-expanded { height: clamp(450px, 65vh, 620px); }
+.market-environment { margin-top: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-secondary); padding: 20px; }
+.environment-indexes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.environment-index { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.environment-index strong { font-size: 20px; }
+.environment-index small { color: var(--muted); }
+.environment-breadth { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px; background: var(--surface-hover); border-radius: var(--radius-md); }
+.environment-note { margin-top: 10px; color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) { .environment-indexes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .environment-breadth { display: grid; } }
+.chart-indicators { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; padding: 4px 8px; }
+.chart-indicators > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .chart-overlay { position: absolute; inset: 40px 0 24px; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; gap: 12px; flex-direction: column; color: var(--muted); font-size: 12px; z-index: 2; }
 .chart-caption { display: flex; justify-content: space-between; padding: 8px 18px 10px; color: var(--text-subtle); font-size: 9px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
@@ -351,6 +362,7 @@ h1, h2, p { margin: 0; }
 .watchlist-status { color: var(--text-subtle); font-size: 8px; white-space: nowrap; }
 .watchlist button[aria-pressed="true"] .watchlist-status, .watchlist button.pending .watchlist-status { color: var(--blue); }
 .watchlist-price { margin-top: 4px; }
+.watchlist-price-meta { grid-column: 1 / -1; color: var(--text-subtle); font-size: 9px; }
 .watchlist-price.skeleton { width: 72px; color: transparent; }
 .watchlist-footnote { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--text-subtle); font-size: 10px; padding: 9px 4px 0; min-height: 26px; }
 .watchlist-scroll-hint { display: none; }

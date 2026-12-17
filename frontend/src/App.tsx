@@ -3,30 +3,39 @@ import type { CSSProperties } from 'react'
 import { Header, type AppPage } from './components/Header'
 import { QuoteHero } from './components/QuoteHero'
 import { ChartToolbar } from './components/ChartToolbar'
-import type { ChartType } from './components/ChartToolbar'
+import type { IndicatorGroup } from './components/ChartToolbar'
 import { StockChart } from './components/StockChart'
 import { MetricsGrid } from './components/MetricsGrid'
-import { Watchlist } from './components/Watchlist'
+import { Watchlist, watchlistStockSymbols } from './components/Watchlist'
 import { IntelFeed } from './components/IntelFeed'
-import { useStockData } from './hooks/useStockData'
+import { MarketEnvironment } from './components/MarketEnvironment'
+import { useMarketOverview, useStockData } from './hooks/useStockData'
 import { marketColors } from './utils/market'
-import type { HistoryResponse } from './types/stock'
+import type { Interval } from './types/market'
 
 export default function App() {
   const [symbol, setSymbol] = useState(() => {
     try {
       const saved = window.localStorage.getItem('stockscope:selected-symbol')
-      return saved && /^(\d{6}|SH\d{6}|SZ\d{6})$/.test(saved) ? saved : 'SZ399001'
-    } catch { return 'SZ399001' }
+      return saved && /^(\d{6}|SH\d{6}|SZ\d{6})$/.test(saved) ? saved : '600519'
+    } catch { return '600519' }
   })
   const [page, setPage] = useState<AppPage>(() => {
     try { return window.localStorage.getItem('stockscope:active-page') === 'intel' ? 'intel' : 'market' }
     catch { return 'market' }
   })
-  const [range, setRange] = useState<HistoryResponse['range']>('1D')
-  const [type, setType] = useState<ChartType>('area')
+  const [interval, setInterval] = useState<Interval>('1d')
+  const [visible, setVisible] = useState<Record<IndicatorGroup, boolean>>({ MA: true, MACD: true, RSI: true })
   const colors = useMemo(() => marketColors('red-up'), [])
-  const { data, loading, error, retry } = useStockData(symbol, range)
+  const { quote, history, events, supported, retry } = useStockData(symbol, interval, page === 'market')
+
+  const { environment, watchlist } = useMarketOverview(page === 'market', watchlistStockSymbols)
+  const selectedQuote = quote.data
+  const watchlistQuotes = watchlist.data ?? []
+  const displayedQuotes = selectedQuote
+    ? [selectedQuote, ...watchlistQuotes.filter(item => item.symbol !== selectedQuote.symbol)]
+    : watchlistQuotes
+
   const selectSymbol = useCallback((next: string) => setSymbol(next), [])
 
   useEffect(() => {
@@ -38,14 +47,27 @@ export default function App() {
   }, [page])
 
   const marketPage = <>
-    {loading ? <section className="hero-placeholder" aria-label="行情加载中" role="status" aria-busy="true"><span className="eyebrow">正在获取 {symbol} 的完整行情</span><div className="skeleton skeleton-title" /><div className="skeleton skeleton-price" /><div className="skeleton skeleton-subtitle" /></section> : error ? <section className="error-panel" role="alert"><span className="state-icon" aria-hidden="true">!</span><span className="eyebrow">行情暂不可用</span><h1>未能加载 {symbol}</h1><p>{error}</p><button className="primary-button" onClick={retry}>重试行情</button></section> : data ? <QuoteHero quote={data.quote} colors={colors} /> : <section className="error-panel"><p>暂无行情数据</p><button className="text-button" onClick={retry}>重新加载</button></section>}
-    <Watchlist symbol={data?.quote.symbol} pending={loading ? symbol : undefined} quote={data?.quote} colors={colors} onSelect={selectSymbol} />
-    <section className="chart-section" aria-label="历史行情"><ChartToolbar range={range} onRange={setRange} type={type} onType={setType} /><StockChart history={data?.history} type={type} colors={colors} loading={loading} change={data?.quote.change} onRetry={retry} /></section>
-    {data ? <MetricsGrid quote={data.quote} /> : <section className="metrics-section metrics-loading" aria-busy={loading}><div className="section-heading"><h2>行情摘要</h2><span>{loading ? '正在同步模拟行情' : '暂无数据'}</span></div><div className="metrics-grid metrics-placeholder">{Array.from({ length: 8 }, (_, index) => <div key={index}><span className={loading ? 'skeleton skeleton-metric' : ''}>—</span></div>)}</div></section>}
-    <div className="workspace-label"><span>市场 / 中国内地</span><span>本地模拟行情</span></div><aside className="data-disclaimer"><span className="disclaimer-mark" aria-hidden="true">i</span><p>所有报价、走势图及指标均为 <strong>Mock 模拟数据</strong>，不代表真实市场行情。仅用于产品功能演示，不构成投资建议。</p></aside>
+    <MarketEnvironment data={environment.data} error={environment.error} />
+    {!supported && <section className="error-panel" role="status"><h1>{symbol}</h1><p>该标的暂不支持真实行情，请搜索沪深 A 股代码。</p></section>}
+    {supported && (quote.data ? <QuoteHero quote={quote.data} colors={colors} /> :
+      <section className="hero-placeholder" role={quote.error ? 'alert' : 'status'}>
+        <h1>{symbol}</h1><p>{quote.error ?? '正在加载报价…'}</p>
+        {quote.error && <button className="text-button" onClick={retry}>重新加载</button>}
+      </section>)}
+    <Watchlist symbol={symbol} quotes={displayedQuotes}
+      indexes={environment.data?.indexes ?? []} onSelect={selectSymbol} />
+    {supported && <section className="chart-section" aria-label="股票行情图表">
+      <ChartToolbar interval={interval} onInterval={setInterval} visible={visible}
+        onToggle={group => setVisible(previous => ({ ...previous, [group]: !previous[group] }))} />
+      {history.data?.coverage === 'partial' && <p role="status">行情覆盖不完整，图表仅展示本地可用数据。</p>}
+      <StockChart history={history.data} visible={visible} colors={colors} loading={history.loading}
+        error={history.error} onRetry={retry}
+        events={events.data?.status === 'available' && events.data.interval === '1d' ? events.data.events : undefined} />
+    </section>}
+    {quote.data && <MetricsGrid quote={quote.data} />}
   </>
 
-  const intelPage = <section className="intel-page" aria-labelledby="intel-page-title"><div className="intel-page-hero"><span className="section-kicker">OFF-MARKET SIGNALS</span><h1 id="intel-page-title">个股资讯</h1><p>聚合多源场外信息，追踪当前选中股票的最新动态。</p></div><IntelFeed selectedSymbol={data?.quote.symbol ?? symbol} onSelect={selectSymbol} /></section>
+  const intelPage = <section className="intel-page" aria-labelledby="intel-page-title"><div className="intel-page-hero"><span className="section-kicker">OFF-MARKET SIGNALS</span><h1 id="intel-page-title">个股资讯</h1><p>聚合多源场外信息，追踪当前选中股票的最新动态。</p></div><IntelFeed selectedSymbol={symbol} onSelect={selectSymbol} /></section>
 
   return <div className="app" style={{ '--up': colors.up, '--down': colors.down } as CSSProperties}><Header page={page} onPageChange={setPage} onSelect={selectSymbol} /><main className="main-content">{page === 'market' ? marketPage : intelPage}</main><footer className="site-footer"><span>StockScope <span className="footer-divider">/</span> 清晰洞察，始于数据。</span><span><a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a><span className="footer-divider">·</span><a href="/licenses/NOTICE.txt" target="_blank" rel="noreferrer">版权与许可</a></span></footer></div>
 }

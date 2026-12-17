@@ -1,4 +1,5 @@
 import type { HistoryResponse, Quote, SearchItem } from '../types/stock'
+import type { Interval, MarketHistory, MarketQuote, MarketEvent } from '../types/market'
 
 const configuredBase = import.meta.env.VITE_API_BASE_URL as string | undefined
 const API_BASE = (configuredBase || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '')
@@ -30,6 +31,32 @@ export function getQuote(symbol: string, signal?: AbortSignal): Promise<Quote> {
 
 export function getHistory(symbol: string, range: HistoryResponse['range'], signal?: AbortSignal): Promise<HistoryResponse> {
   return request<HistoryResponse>(`/stocks/${encodeURIComponent(symbol)}/history?range=${range}`, signal)
+}
+
+export function getMarketQuote(symbol: string, signal?: AbortSignal): Promise<MarketQuote> {
+  return request<MarketQuote>(`/market/${encodeURIComponent(symbol)}/quote`, signal)
+}
+
+export function getWatchlistQuotes(symbols: string[], signal?: AbortSignal): Promise<MarketQuote[]> {
+  const params = new URLSearchParams(symbols.map(symbol => ['symbols', symbol]))
+  return request<MarketQuote[]>(`/market/watchlist/quotes?${params}`, signal)
+}
+
+export function getMarketHistory(symbol: string, interval: Interval, signal?: AbortSignal): Promise<MarketHistory> {
+  const now = Date.now()
+  const days = interval === '1d' ? 180 : 7
+  const params = new URLSearchParams({
+    interval, start: new Date(now - days * 86400000).toISOString(), end: new Date(now).toISOString(),
+  })
+  return request<MarketHistory>(`/market/${encodeURIComponent(symbol)}/bars?${params}`, signal)
+}
+
+export function getMarketEnvironment(signal?: AbortSignal) {
+  return request<import('../components/MarketEnvironment').Environment>('/market/environment', signal)
+}
+
+export function getMarketEvents(symbol: string, interval: Interval, signal?: AbortSignal): Promise<{ symbol: string; interval: Interval; events: MarketEvent[]; status: string }> {
+  return request(`/market/${encodeURIComponent(symbol)}/events?interval=${interval}`, signal)
 }
 
 export interface IntelItem {

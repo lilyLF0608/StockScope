@@ -21,7 +21,7 @@ class IntelPipelineTests(unittest.TestCase):
         self.assertEqual(first, second)
 
     def test_snapshot_import_preserves_raw_and_clean_content_and_is_idempotent(self):
-        snapshot = Path(__file__).resolve().parents[1] / "data" / "sample_raw.json"
+        snapshot = Path(__file__).parent / "fixtures" / "intel_sample_raw.jsonp"
         text = snapshot.read_text(encoding="utf-8")
         payload = text[text.index("(") + 1:text.rindex(")")]
         records = json.loads(payload)["result"]["cmsArticleWebOld"]
