@@ -69,4 +69,7 @@ def test_verified_snapshot_keeps_basic_available_when_limits_pending(tmp_path, m
     assert result["status"] == "available"
     assert result["up_count"] == 1081 and result["limit_up_count"] is None
     assert result["limit_breadth"]["status"] == "pending_verification"
-    assert market_breadth.verified_snapshot_breadth(date(2026, 12, 23)) is None
+    fallback = market_breadth.verified_snapshot_breadth(date(2026, 12, 23))
+    assert fallback["trade_date"] == "2026-12-22"
+    assert fallback["requested_trade_date"] == "2026-12-23"
+    assert fallback["fallback_used"] is True

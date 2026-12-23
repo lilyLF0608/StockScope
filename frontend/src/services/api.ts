@@ -5,7 +5,7 @@ import type { FinalAnalysisReport, KitPredictionRecord, KitPredictionUsage } fro
 const marketCode = (symbol: string) => symbol.trim().toUpperCase().replace(/\.(SH|SZ)$/, '').replace(/^(SH|SZ)(?=\d)/, '')
 
 const configuredBase = import.meta.env.VITE_API_BASE_URL as string | undefined
-const API_BASE = (configuredBase || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '')
+const API_BASE = (configuredBase || 'http://127.0.0.1:8010/api/v1').replace(/\/$/, '')
 
 async function request<T>(path: string, signal?: AbortSignal, timeoutMs = 15000): Promise<T> {
   let response: Response
@@ -82,6 +82,8 @@ export interface MarketBreadth {
   status: 'available' | 'partial' | 'unavailable' | 'pending_verification'
   reason?: string
   trade_date?: string
+  requested_trade_date?: string
+  fallback_used?: boolean
   previous_trade_date?: string
   universe?: string
   universe_count?: number

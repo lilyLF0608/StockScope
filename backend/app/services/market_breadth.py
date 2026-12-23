@@ -11,24 +11,39 @@ from app.market_models import DailyBar, SHANGHAI, utc_text
 from app.services.market_requests import DAILY_CLOSE, DAILY_OPEN, trading_dates
 from app.services.market_store import MarketStore
 
-SNAPSHOT_PATH = Path(__file__).resolve().parents[3] / "report" / "stage4f4" / "MARKET_BREADTH_20261222.json"
+SNAPSHOT_DIR = Path(__file__).resolve().parents[3] / "report" / "stage4f4"
+SNAPSHOT_PATH = SNAPSHOT_DIR / "MARKET_BREADTH_20261222.json"
 
 
 def verified_snapshot_breadth(trade_date: date | None) -> dict | None:
-    """Read the immutable Stage 4F.4 snapshot for an exact requested date."""
-    if trade_date is None or not SNAPSHOT_PATH.is_file():
+    """Read the latest immutable accepted snapshot on or before the request date."""
+    if trade_date is None or not SNAPSHOT_DIR.is_dir():
         return None
     try:
-        snapshot = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
-        if snapshot.get("trade_date") != trade_date.isoformat():
+        candidates = []
+        paths = set(SNAPSHOT_DIR.glob("MARKET_BREADTH_*.json")) if SNAPSHOT_DIR.is_dir() else set()
+        if SNAPSHOT_PATH.is_file():
+            paths.add(SNAPSHOT_PATH)
+        for path in paths:
+            try:
+                snapshot = json.loads(path.read_text(encoding="utf-8"))
+                snapshot_date = date.fromisoformat(str(snapshot.get("trade_date")))
+            except (OSError, json.JSONDecodeError, TypeError, ValueError):
+                continue
+            if snapshot_date <= trade_date:
+                candidates.append((snapshot_date, snapshot))
+        if not candidates:
             return None
+        actual_date, snapshot = max(candidates, key=lambda item: item[0])
         basic = snapshot.get("BASIC_BREADTH")
         limit = snapshot.get("LIMIT_BREADTH")
         if not isinstance(basic, dict) or not isinstance(limit, dict):
             return None
         return {
             "status": "available",
-            "trade_date": snapshot["trade_date"],
+            "trade_date": actual_date.isoformat(),
+            "requested_trade_date": trade_date.isoformat(),
+            "fallback_used": actual_date != trade_date,
             "previous_trade_date": snapshot.get("previous_trade_date"),
             "universe": "CN_A_SHARE",
             "universe_count": snapshot.get("universe_count"),
@@ -53,7 +68,7 @@ def verified_snapshot_breadth(trade_date: date | None) -> dict | None:
             "basic_breadth": basic,
             "limit_breadth": {**limit, "status": "pending_verification"},
         }
-    except (OSError, json.JSONDecodeError, TypeError, KeyError):
+    except (OSError, json.JSONDecodeError, TypeError, KeyError, ValueError):
         return None
 
 
