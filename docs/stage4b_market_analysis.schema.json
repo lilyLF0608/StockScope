@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["stock_code", "as_of", "market_data", "technical_indicators", "kit_prediction", "data_quality", "model_metadata"],
+  "properties": {
+    "stock_code": {"pattern": "^[0-9]{6}\\.(SH|SZ)$"}, "as_of": {"type": "string"}, "market_data": {"type": "object"}, "technical_indicators": {"type": "object"}, "kit_prediction": {"type": "object"}, "data_quality": {"type": "object"}, "model_metadata": {"type": "object"}
+  }
+}

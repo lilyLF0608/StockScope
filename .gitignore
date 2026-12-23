@@ -32,6 +32,7 @@ Thumbs.db
 *.swp
 *.log
 *.db
+.stage4d_cache/
 
 # Initial browser failure log contains a local user-profile path; keep local only.
 /frontend/tests/artifacts/phase3/browser-first-run.txt

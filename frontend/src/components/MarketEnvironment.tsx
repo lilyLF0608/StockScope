@@ -1,40 +1,97 @@
+export interface IndexClose {
+  symbol: string
+  name: string
+  latest_close: number | null
+  return_pct: number | null
+  historical_return_pct?: number | null
+  trade_date: string | null
+  change?: number | null
+  source: string | null
+  status: string
+}
+
+interface Breadth {
+  status: string
+  reason?: string
+  trade_date?: string
+  source?: string
+  universe_count?: number | null
+  latest_list_count?: number | null
+  latest_list_date?: string | null
+  valid_count?: number | null
+  missing_count?: number | null
+  coverage_ratio?: number | null
+  up_count?: number | null
+  down_count?: number | null
+  flat_count?: number | null
+  limit_up_count?: number | null
+  limit_down_count?: number | null
+  up_ratio?: number | null
+  up_down_ratio?: number | null
+  data_version?: string
+  basic_breadth?: { status?: string; source?: string }
+  limit_breadth?: { status?: string; reason?: string }
+}
+
 export interface Environment {
   timestamp: string
   session: string
   status: 'available' | 'partial' | 'unavailable'
-  indexes: Array<{
-    symbol: string; name: string; latest_close: number | null; return_pct: number | null
-    trade_date: string | null; change: number | null; source: string | null
-    status: 'available' | 'partial' | 'unavailable'
-  }>
-  breadth: { status: string; coverage_ratio: number; valid_count: number; universe?: string; up_count: number; down_count: number; flat_count: number }
+  indexes: IndexClose[]
+  breadth: Breadth
   sector_distribution: Array<{ name?: string; return_pct?: number | null }>
+}
+
+export function IndexSummary({ indexes }: { indexes: IndexClose[] }) {
+  const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(2)}`
+  return <div className="environment-indexes">{indexes.map(item => {
+    const hasClose = item.status !== 'unavailable' && item.latest_close != null
+    return <article key={item.symbol} className="environment-index" data-status={item.status}>
+      <span>{item.name}</span><strong>{hasClose ? item.latest_close?.toFixed(2) : '—'}</strong>
+      <small>{item.trade_date ?? '交易日未知'} · {item.status}</small>
+      <small>{item.source === 'sina_index_daily' ? '新浪历史行情' : (item.source ?? '来源未知')}</small>
+      <small>{item.change != null && `${signed(item.change)} 点 · `}{item.return_pct != null ? `${signed(item.return_pct)}%`
+        : item.historical_return_pct != null ? `历史涨跌幅 ${signed(item.historical_return_pct)}%` : '涨跌幅 —'}</small>
+    </article>
+  })}</div>
+}
+
+const reasons: Record<string, string> = {
+  stock_master_empty: '本地证券名单为空。',
+  universe_version_unavailable: '缺少与目标交易日对应的完整证券名单。',
+  incomplete_full_universe_bars: '目标交易日的全市场收盘日线覆盖不足。',
+  daily_reference_unavailable: '缺少当日有效昨收或涨跌停价格，无法核验广度。',
+  trading_calendar_unavailable: '无法核验最近完整交易日。',
+  session_not_completed: '指定日期不是已完成的交易日。',
+  verified_snapshot_unavailable: '该交易日尚无已验收市场广度快照。',
 }
 
 export function MarketEnvironment({ data, error }: { data?: Environment; error?: string }) {
   return <section className="market-environment" aria-label="市场环境">
     <div className="section-heading"><div><span className="section-kicker">MARKET ENVIRONMENT</span><h2>大盘与市场广度</h2></div></div>
     {error && <p role="alert">{error}</p>}
-    {!data && !error && <p role="status">正在读取指数行情…</p>}
-    {data && <>
-      {data.status === 'partial' && <p role="status">指数数据为历史或不完整收盘数据，同日比较暂不完整。</p>}
-      {data.status === 'unavailable' && <p role="status">指数数据暂不可用。</p>}
-      <div className="environment-indexes">{(data.indexes ?? []).map(item => {
-        const hasClose = data.status !== 'unavailable' && item.status !== 'unavailable' && Number.isFinite(item.latest_close)
-        const verified = hasClose && item.status === 'available' && Boolean(item.trade_date)
-        const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(2)}`
-        return <article key={item.symbol} className="environment-index" data-status={item.status}>
-          <span>{item.name}</span><strong>{hasClose ? item.latest_close?.toFixed(2) : '—'}</strong>
-          <small>{hasClose ? (item.trade_date ?? '日期未知') : '收盘数据不可用'}</small>
-          {hasClose && <small>{item.source === 'sina_index_daily' ? '新浪历史行情' : (item.source ?? '来源未知')} · {verified ? '已核验收盘' : '历史或不完整'}</small>}
-          {verified && Number.isFinite(item.change) && Number.isFinite(item.return_pct) &&
-            <small>{signed(item.change!)} 点 · {signed(item.return_pct!)}%</small>}
-        </article>
-      })}</div>
-      <div className="environment-breadth" data-status={data.breadth.status}><strong>市场广度</strong>
-        {data.breadth.status === 'unavailable' ? <span>暂无完整股票池，未生成全市场统计</span> : <span>上涨 {data.breadth.up_count} · 下跌 {data.breadth.down_count} · 平盘 {data.breadth.flat_count} · 覆盖 {(data.breadth.coverage_ratio * 100).toFixed(1)}%</span>}
-      </div>
-      <p className="environment-note">指数来源为新浪历史行情。行业分类、涨跌停规则和资金流向尚未纳入本区。</p>
-    </>}
+    {!data && !error && <p role="status">正在读取市场环境…</p>}
+    {data && <><IndexSummary indexes={data.indexes} /><BreadthSummary data={data.breadth} /></>}
   </section>
+}
+
+function BreadthSummary({ data }: { data: Breadth }) {
+  const count = (value?: number | null) => value == null ? '—' : value.toLocaleString('zh-CN')
+  const percent = (value?: number | null) => value == null ? '—' : `${(value * 100).toFixed(2)}%`
+  const metrics = [
+    ['上涨', count(data.up_count)], ['下跌', count(data.down_count)], ['平盘', count(data.flat_count)],
+    ['涨停', count(data.limit_up_count)], ['跌停', count(data.limit_down_count)],
+    ['上涨比例', percent(data.up_ratio)], ['涨跌比', data.up_down_ratio?.toFixed(2) ?? '—'],
+  ]
+  const basicAvailable = data.basic_breadth?.status === 'available' || data.status === 'available'
+  const limitPending = data.limit_breadth?.status === 'unavailable' || data.limit_up_count == null || data.limit_down_count == null
+  return <div className="environment-breadth" data-status={data.status}>
+    <div><strong>全市场广度</strong> <span>{data.trade_date ?? '交易日未知'} · {basicAvailable ? '基础广度已验收' : '基础广度不可用'}</span></div>
+    {data.reason && <p>{reasons[data.reason] ?? data.reason}</p>}
+    <dl className="breadth-grid">{metrics.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{(name === '涨停' || name === '跌停') && limitPending ? '待核验' : value}</dd></div>)}</dl>
+    <p>当日名单 {count(data.universe_count)} · 有效日线 {count(data.valid_count)} · 缺失 {count(data.missing_count)} · 覆盖率 {percent(data.coverage_ratio)}</p>
+    {data.latest_list_date && <p>最新已采集名单 {data.latest_list_date} · {count(data.latest_list_count)} 只</p>}
+    {data.source && <p>数据来源 {data.source} · {basicAvailable ? '基础统计已通过逐证券核验' : '待验收'}</p>}
+    {limitPending && <p>涨停、跌停统计待交易所逐证券价限核验，当前不计入数字。</p>}
+  </div>
 }

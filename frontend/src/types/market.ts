@@ -1,5 +1,5 @@
 export type Interval = '1d' | '5m'
-export type Indicator = 'ma5' | 'ma10' | 'ma20' | 'ma60' | 'dif' | 'dea' | 'macd' | 'rsi6' | 'rsi12' | 'rsi24'
+export type Indicator = 'ma5' | 'ma10' | 'ma20' | 'ma60' | 'dif' | 'dea' | 'macd' | 'rsi6' | 'rsi12' | 'rsi14' | 'rsi24' | 'boll_mid' | 'boll_upper' | 'boll_lower'
 
 export interface MarketBar {
   symbol: string
@@ -15,7 +15,7 @@ export interface MarketBar {
   volume: number
   amount: number
   is_complete: boolean
-  indicators: Record<Indicator, number | null>
+  indicators: Partial<Record<Indicator, number | null>>
 }
 
 export interface MarketHistory {
@@ -23,6 +23,11 @@ export interface MarketHistory {
   interval: Interval
   coverage: 'available' | 'partial' | 'empty'
   items: MarketBar[]
+  source?: string
+  last_updated?: string
+  latest_datetime?: string | null
+  reason?: string
+  missing_sessions?: string[]
 }
 
 export interface MarketQuote {

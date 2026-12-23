@@ -3,12 +3,18 @@
 from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Self
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-SHANGHAI = ZoneInfo("Asia/Shanghai")
+try:
+    SHANGHAI = ZoneInfo("Asia/Shanghai")
+except ZoneInfoNotFoundError:
+    # Windows installations without the optional tzdata wheel still have a
+    # fixed UTC+08:00 exchange clock. Keep the API usable until dependencies
+    # are installed, without changing serialized timestamps.
+    SHANGHAI = timezone(timedelta(hours=8))
 Exchange = Literal["SSE", "SZSE", "BSE"]
 Adjustment = Literal["none", "qfq", "hfq"]
 

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stockscope.local/schemas/stage4a-text-quantification.json",
+  "type": "object",
+  "required": ["schema_version", "stock_code", "source", "title", "published_at", "fetched_at", "sentiment", "direction", "event_categories", "impact", "evidence", "uncertainty", "data_status", "historical_proxy"],
+  "properties": {
+    "schema_version": {"type": "string"}, "stock_code": {"pattern": "^[0-9]{6}\\.(SH|SZ)$"}, "source": {"type": "string"},
+    "title": {"type": "string"}, "url": {"type": "string"}, "published_at": {"type": "string"}, "fetched_at": {"type": "string"},
+    "analysis_at": {"type": "string"}, "text_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "model": {"type": "string"},
+    "sentiment": {"type": "object", "required": ["polarity", "label", "positive_hits", "negative_hits"], "properties": {"polarity": {"type": "number", "minimum": -1, "maximum": 1}, "label": {"enum": ["bullish", "bearish", "neutral"]}, "positive_hits": {"type": "integer", "minimum": 0}, "negative_hits": {"type": "integer", "minimum": 0}}},
+    "direction": {"enum": ["bullish", "bearish", "neutral"]}, "event_categories": {"type": "array", "items": {"type": "string"}}, "impact": {"type": "number", "minimum": 0, "maximum": 1}, "impact_objects": {"type": "array", "items": {"type": "string"}}, "evidence": {"type": "array", "items": {"type": "object", "required": ["quote", "url"]}}, "uncertainty": {"enum": ["low", "medium", "high"]}, "data_status": {"enum": ["current_observed", "historical_proxy"]}, "historical_proxy": {"type": "boolean"}
+  }
+}

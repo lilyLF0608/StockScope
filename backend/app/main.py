@@ -17,6 +17,11 @@ from app.routers.stocks import router as stocks_router
 from app.schemas import HealthResponse
 from app.adapters.market_data_adapter import MarketSourceError
 from app.routers.market import router as market_router
+from app.routers.text_quant import router as text_quant_router
+from app.routers.stage4b import router as stage4b_router
+from app.routers.stage4c import router as stage4c_router
+from app.routers.stage4d import router as stage4d_router
+from app.routers.kit_predictions import router as kit_predictions_router
 from app.routers.market import get_market_store
 
 @asynccontextmanager
@@ -51,6 +56,11 @@ app.add_middleware(
 app.include_router(stocks_router)
 app.include_router(intel_router)
 app.include_router(market_router)
+app.include_router(text_quant_router)
+app.include_router(stage4b_router)
+app.include_router(stage4c_router)
+app.include_router(stage4d_router)
+app.include_router(kit_predictions_router)
 
 
 @app.exception_handler(EastmoneyNewsError)

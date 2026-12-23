@@ -1,7 +1,7 @@
 import type { Interval } from '../types/market'
 
-export type IndicatorGroup = 'MA' | 'MACD' | 'RSI'
-export const indicatorGroups: IndicatorGroup[] = ['MA', 'MACD', 'RSI']
+export type IndicatorGroup = 'MA' | 'MACD' | 'RSI' | 'BOLL'
+export const indicatorGroups: IndicatorGroup[] = ['MA', 'MACD', 'RSI', 'BOLL']
 
 export function ChartToolbar({ interval, onInterval, visible, onToggle }: {
   interval: Interval

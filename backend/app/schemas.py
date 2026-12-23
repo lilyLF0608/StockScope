@@ -127,3 +127,30 @@ class IntelSchedulerStatus(APIModel):
     last_run_id: str | None = None
     last_status: Literal["success", "partial", "failed", "skipped"] | None = None
     last_source_results: list[IntelSourceFetchResult] = Field(default_factory=list)
+
+
+class TextQuantifyRequest(APIModel):
+    query: str = Field(min_length=1, max_length=16)
+    limit: int = Field(default=15, ge=1, le=100)
+    as_of: str | None = None
+    refresh: bool = True
+
+
+class TextQuantifyResponse(APIModel):
+    stock_code: str
+    as_of: str | None = None
+    text_count: int = Field(ge=0)
+    sentiment_mean: float
+    bullish_share: float = Field(ge=0, le=1)
+    bearish_share: float = Field(ge=0, le=1)
+    event_counts: dict[str, int]
+    status: str
+    items: list[dict]
+
+
+class CompositeAnalysisResponse(APIModel):
+    stock_code: str
+    text: dict
+    market: dict
+    decision: dict
+    status: str

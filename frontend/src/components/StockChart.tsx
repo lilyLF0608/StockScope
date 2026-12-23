@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   CandlestickSeries, HistogramSeries, LineSeries, ColorType, CrosshairMode,
-  createChart, createSeriesMarkers,
+  createChart,
 } from 'lightweight-charts'
-import type { SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts'
-import type { Indicator, MarketBar, MarketHistory, MarketEvent } from '../types/market'
+import type { Time, UTCTimestamp } from 'lightweight-charts'
+import type { Indicator, MarketBar, MarketHistory } from '../types/market'
 import type { MarketColors } from '../utils/market'
 import { directionColor } from '../utils/market'
 import { compact, displayTime, price } from '../utils/format'
@@ -16,7 +16,8 @@ const lineColors = ['#f1bd61', '#6ad6ec', '#ba9ff8', '#f387aa']
 const groups = {
   MA: ['ma5', 'ma10', 'ma20', 'ma60'],
   MACD: ['dif', 'dea', 'macd'],
-  RSI: ['rsi6', 'rsi12', 'rsi24'],
+  RSI: ['rsi6', 'rsi14', 'rsi24'],
+  BOLL: ['boll_upper', 'boll_mid', 'boll_lower'],
 } satisfies Record<IndicatorGroup, Indicator[]>
 const empty: MarketBar[] = []
 
@@ -25,14 +26,13 @@ export interface MarketChartEvent {
   label: string
 }
 
-export function StockChart({ history, visible, colors, loading, error, onRetry, events }: {
+export function StockChart({ history, visible, colors, loading, error, onRetry }: {
   history?: MarketHistory
   visible: Record<IndicatorGroup, boolean>
   colors: MarketColors
   loading: boolean
   error?: string
   onRetry: () => void
-  events?: readonly MarketEvent[]
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<MarketBar | null>(null)
@@ -72,9 +72,9 @@ export function StockChart({ history, visible, colors, loading, error, onRetry, 
     chart.panes()[0].setStretchFactor(4)
     chart.panes()[1].setStretchFactor(1)
     let nextPane = 2
-    for (const group of ['MA', 'MACD', 'RSI'] as const) {
+    for (const group of ['MA', 'MACD', 'RSI', 'BOLL'] as const) {
       if (!visible[group]) continue
-      const pane = group === 'MA' ? 0 : nextPane++
+      const pane = group === 'MA' || group === 'BOLL' ? 0 : nextPane++
       groups[group].forEach((key, index) => {
         const options = { title: key.toUpperCase(), priceLineVisible: false, lastValueVisible: false }
         const series = key === 'macd'
@@ -89,17 +89,6 @@ export function StockChart({ history, visible, colors, loading, error, onRetry, 
       if (pane) chart.panes()[pane].setStretchFactor(1.5)
     }
     const byTime = new Map(points.map(point => [String(toTime(point.timestamp)), point]))
-    const dailyEvents = daily && history?.coverage === 'available' ? events ?? [] : []
-    const markers = dailyEvents.filter(event =>
-      event.status === 'available' && event.symbol === history?.symbol &&
-      event.evidence?.interval === '1d' && event.evidence.is_complete === 1 &&
-      (event.evidence.direction === 'up' || event.evidence.direction === 'down') &&
-      event.event_type.endsWith(event.evidence.direction === 'up' ? '_up' : '_down') &&
-      points.some(point => point.timestamp === event.timestamp && point.is_complete && point.source === event.source),
-    ).map((event): SeriesMarker<Time> => ({
-      time: toTime(event.timestamp), text: event.event_type.replace('volume_up', '放量上涨').replace('volume_down', '放量下跌').replace('volume_shrink_up', '缩量上涨').replace('volume_shrink_down', '缩量下跌').replace('limit_up', '涨停').replace('limit_down', '跌停'), color: color('--blue'), position: 'aboveBar', shape: 'circle',
-    })).filter(marker => byTime.has(String(marker.time))).sort((left, right) => String(left.time).localeCompare(String(right.time)))
-    if (markers.length) createSeriesMarkers(candles, markers)
     chart.subscribeCrosshairMove(({ time, seriesData }) => {
       const candle = seriesData.get(candles)
       const shares = seriesData.get(volume)
@@ -110,7 +99,7 @@ export function StockChart({ history, visible, colors, loading, error, onRetry, 
     chart.timeScale().fitContent()
     if (points.length > 100) chart.timeScale().setVisibleLogicalRange({ from: points.length - 100, to: points.length + 2 })
     return () => chart.remove()
-  }, [points, daily, history, colors, visible, events])
+  }, [points, daily, history, colors, visible])
 
   return <div className="stock-chart" aria-label="专业行情图表" aria-busy={loading} data-symbol={history?.symbol}
     data-interval={history?.interval} data-points={points.length}>
@@ -123,7 +112,7 @@ export function StockChart({ history, visible, colors, loading, error, onRetry, 
     </div>
     <div className="chart-indicators">
       {indicatorBar && indicatorBar !== current && <span>指标截至 {daily ? dayFormat.format(new Date(indicatorBar.timestamp)) : displayTime(indicatorBar.end_at)}</span>}
-      {(['MA', 'MACD', 'RSI'] as const).filter(group => visible[group]).map(group =>
+      {(['MA', 'MACD', 'RSI', 'BOLL'] as const).filter(group => visible[group]).map(group =>
         <div key={group} data-indicator={group}>{groups[group].map((key, index) =>
           <span key={key} style={{ color: lineColors[index] }}>{key.toUpperCase()} <b data-value={key}>{price(indicatorBar?.indicators?.[key])}</b></span>)}</div>)}
     </div>

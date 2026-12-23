@@ -10,6 +10,7 @@ from pydantic import BaseModel, AwareDatetime
 from app.adapters.market_data_adapter import MarketSourceError, SinaHistoryAdapter, SinaIndexHistoryAdapter, WebQuoteAdapter
 from app.market_models import DailyBar, MinuteBar, QuoteSnapshot, SHANGHAI
 from app.market_intelligence import return_pct
+from app.services.market_breadth import breadth_for_date as _breadth_for_date, verified_snapshot_breadth
 from app.services.market_intelligence import MarketIntelligenceService
 from app.services.market_indicators import calculate_daily_indicators, calculate_indicators
 from app.services.market_service import MarketService
@@ -95,6 +96,10 @@ class MarketBarsResponse(BaseModel):
     end: datetime
     items: list[MarketBarResponse]
     coverage: Literal["available", "partial", "empty"]
+    missing_sessions: list[date] = []
+    source: str | None = None
+    last_updated: datetime | None = None
+    latest_datetime: datetime | None = None
 
 
 class MarketStatusResponse(BaseModel):
@@ -114,6 +119,7 @@ class EnvironmentIndex(BaseModel):
     latest_close: float | None
     return_pct: float | None
     change: float | None = None
+    historical_return_pct: float | None = None
     trade_date: date | None = None
     timestamp: datetime | None
     source: str | None
@@ -125,7 +131,7 @@ class EnvironmentResponse(BaseModel):
     session: str
     indexes: list[EnvironmentIndex]
     sector_distribution: list[dict[str, str | float | None]]
-    breadth: dict[str, int | float | str | None]
+    breadth: dict[str, object]
     events: list[dict]
     status: Literal["available", "partial", "unavailable"]
 
@@ -183,10 +189,14 @@ def _ensure_security_master(store: MarketStore | None = None) -> None:
 
 def _identity(raw_symbol: str) -> tuple[str, Literal["SSE", "SZSE"]]:
     value = raw_symbol.strip().upper()
-    match = re.fullmatch(r"(SH|SZ)?([0-9]{6})", value)
-    if not match:
-        raise ValueError("请输入六位沪深 A 股代码")
-    prefix, value = match.groups()
+    suffixed = re.fullmatch(r"([0-9]{6})\.(SH|SZ)", value)
+    if suffixed:
+        value, prefix = suffixed.group(1), suffixed.group(2)
+    else:
+        match = re.fullmatch(r"(SH|SZ)?([0-9]{6})", value)
+        if not match:
+            raise ValueError("请输入六位沪深 A 股代码")
+        prefix, value = match.groups()
     if value.startswith(("600", "601", "603", "605", "688", "689")) and prefix in (None, "SH"):
         exchange = "SSE"
     elif value.startswith(("000", "001", "002", "003", "300", "301")) and prefix in (None, "SZ"):
@@ -194,6 +204,21 @@ def _identity(raw_symbol: str) -> tuple[str, Literal["SSE", "SZSE"]]:
     else:
         raise ValueError("真实行情暂支持沪深 A 股，指数及其他标的暂不支持")
     return value, exchange
+
+
+_ANALYSIS_WATCHLIST = [
+    {"symbol": "600519", "exchange": "SSE", "name": "贵州茅台", "kind": "stock"},
+    {"symbol": "300750", "exchange": "SZSE", "name": "宁德时代", "kind": "stock"},
+    {"symbol": "601318", "exchange": "SSE", "name": "中国平安", "kind": "stock"},
+    {"symbol": "000333", "exchange": "SZSE", "name": "美的集团", "kind": "stock"},
+    {"symbol": "000001", "exchange": "SZSE", "name": "平安银行", "kind": "stock"},
+]
+_ANALYSIS_INDEXES = [
+    {"symbol": "SH000001", "code": "000001.SH", "name": "上证指数", "kind": "index"},
+    {"symbol": "SZ399001", "code": "399001.SZ", "name": "深证成指", "kind": "index"},
+    {"symbol": "SH000300", "code": "000300.SH", "name": "沪深300", "kind": "index"},
+    {"symbol": "SZ399006", "code": "399006.SZ", "name": "创业板指", "kind": "index"},
+]
 
 
 def get_market_store() -> MarketStore:
@@ -297,7 +322,58 @@ def get_market_bars(
             key: float(value) if value is not None else None
             for key, value in point.items() if key != "timestamp"
         }))
-    return MarketBarsResponse(symbol=code, exchange=exchange, interval=interval, start=start, end=end, items=output, coverage=coverage)
+    missing_sessions = []
+    if interval == "1d":
+        returned_days = {item.timestamp.astimezone(SHANGHAI).date() for item in items if item.is_complete and item.end_at <= now}
+        local_start, local_end = start.astimezone(SHANGHAI).date(), min(end, now).astimezone(SHANGHAI).date()
+        missing_sessions = [day for day in trading_dates() if local_start <= day <= local_end
+                            and datetime.combine(day, DAILY_CLOSE, SHANGHAI) <= now and day not in returned_days]
+    return MarketBarsResponse(symbol=code, exchange=exchange, interval=interval, start=start, end=end,
+                              items=output, coverage=coverage, missing_sessions=missing_sessions)
+
+
+@router.get("/watchlist")
+def get_analysis_watchlist():
+    return {"items": [*_ANALYSIS_WATCHLIST, *_ANALYSIS_INDEXES], "source": "StockScope configured watchlist", "status": "available"}
+
+
+@router.get("/indexes/{symbol}/bars", response_model=MarketBarsResponse)
+def get_index_bars(symbol: str, interval: Literal["1d"] = Query("1d"),
+                   start: AwareDatetime = Query(...), end: AwareDatetime = Query(...),
+                   store: MarketStore = Depends(get_market_store)) -> MarketBarsResponse:
+    aliases = {item["symbol"]: item for item in _ANALYSIS_INDEXES}
+    aliases.update({item["code"]: item for item in _ANALYSIS_INDEXES})
+    index = aliases.get(symbol.strip().upper())
+    if index is None:
+        raise ValueError("unsupported mainland index")
+    if start.utcoffset() is None or end.utcoffset() is None or not timedelta(0) < end - start <= timedelta(days=3660):
+        raise ValueError("行情区间须包含时区，且长度在 0 至 3660 天之间")
+    now = datetime.now(timezone.utc)
+    code, exchange = SinaIndexHistoryAdapter.INDEXES[index["symbol"]]
+    limit = min(end, now)
+    rows = store.daily(code, exchange, "sina_index_daily", start, limit) if limit > start else []
+    if not rows or rows[-1].end_at < limit - timedelta(days=7):
+        try:
+            fetched = _requests.upstream(
+                "sina_history",
+                lambda: _index_history.daily(index["symbol"], start.astimezone(SHANGHAI).date(), limit.astimezone(SHANGHAI).date()),
+            )
+            store.write(row for row in fetched if row.end_at <= now)
+            rows = store.daily(code, exchange, "sina_index_daily", start, limit)
+        except (MarketSourceError, OSError, ValueError, RuntimeError):
+            pass
+    rows = [row for row in rows if row.is_complete and row.end_at <= now]
+    output = [_bar_response(row, "1d").model_copy(update={"symbol": index["symbol"]}) for row in rows]
+    known_sessions = trading_dates()
+    expected = [day for day in known_sessions if start.astimezone(SHANGHAI).date() <= day <= limit.astimezone(SHANGHAI).date()
+                and datetime.combine(day, DAILY_CLOSE, SHANGHAI) <= now]
+    returned = {row.end_at.astimezone(SHANGHAI).date() for row in rows}
+    coverage = "empty" if not rows else "partial" if not expected or any(day not in returned for day in expected) else "available"
+    return MarketBarsResponse(symbol=index["symbol"], exchange=exchange, interval="1d", start=start, end=end,
+                              items=output, coverage=coverage, missing_sessions=[day for day in expected if day not in returned],
+                              source="sina_index_daily" if rows else None,
+                              last_updated=max((row.fetched_at for row in rows), default=None),
+                              latest_datetime=max((row.end_at for row in rows), default=None))
 
 
 def _with_intraday_daily_bar(items, store: MarketStore, code, exchange, start, end, now):
@@ -388,18 +464,24 @@ def _environment_index(symbol, name, bars, sessions):
     valid = (len(sessions) >= 2 and day == sessions[-1] and sessions[-2] in bars
              and all(session in bars for session in sessions if session >= min(bars)))
     previous = bars[sessions[-2]] if valid else None
+    historical_day = max((session for session in sessions if session < day), default=None)
+    historical_previous = bars.get(historical_day) if day in sessions and not valid else None
     return EnvironmentIndex(
         symbol=symbol, name=name, latest_close=float(latest.close), timestamp=latest.timestamp,
         source=latest.source, trade_date=day, status="available" if valid else "partial",
         return_pct=float(return_pct(latest.close, previous.close)) if previous else None,
         change=float(latest.close - previous.close) if previous else None,
+        historical_return_pct=float(return_pct(latest.close, historical_previous.close)) if historical_previous else None,
     )
 
 
 @router.get("/environment", response_model=EnvironmentResponse)
 def get_market_environment(store: MarketStore = Depends(get_market_store)) -> EnvironmentResponse:
     """Return index comparison and explicitly scoped breadth/sector coverage."""
-    now = datetime.now(timezone.utc)
+    return build_market_environment(store, datetime.now(timezone.utc), current=True)
+
+
+def build_market_environment(store: MarketStore, now: datetime, *, current: bool = False) -> EnvironmentResponse:
     sessions = _completed_sessions(now)
     index_defs = [("SH000001", "上证指数"), ("SZ399001", "深证成指"),
                   ("SH000300", "沪深300"), ("SZ399006", "创业板指")]
@@ -410,7 +492,7 @@ def get_market_environment(store: MarketStore = Depends(get_market_store)) -> En
         rows = store.daily(code, exchange, "sina_index_daily", now - timedelta(days=120), now)
         bars = _completed_daily_rows(rows, now, code, exchange, "sina_index_daily")
         item = _environment_index(symbol, name, bars, sessions)
-        if (item.status != "available" and market_data_enabled() and sessions
+        if (current and item.status != "available" and market_data_enabled() and sessions
                 and now >= _index_retry_after.get(symbol, now)):
             _index_retry_after[symbol] = now + _INDEX_RETRY_COOLDOWN
             try:
@@ -425,9 +507,8 @@ def get_market_environment(store: MarketStore = Depends(get_market_store)) -> En
             except (MarketSourceError, OSError, ValueError, RuntimeError):
                 pass
         items.append(item)
-    breadth = {"universe": "A_SHARE_STOCK_UNIVERSE", "status": "unavailable", "coverage_ratio": 0.0,
-               "valid_count": 0, "missing_count": 0, "excluded_count": 0, "up_count": 0,
-               "down_count": 0, "flat_count": 0, "limit_up_count": 0, "limit_down_count": 0}
+    breadth = verified_snapshot_breadth(now.astimezone(SHANGHAI).date()) if current else None
+    breadth = breadth or {"status": "unavailable", "reason": "verified_snapshot_unavailable"}
     available = sum(item.status == "available" for item in items)
     status = "available" if available == len(items) else (
         "partial" if any(item.latest_close is not None for item in items) else "unavailable"
@@ -504,7 +585,10 @@ def list_sectors() -> list[SectorResponse]:
 
 
 @router.get("/breadth", response_model=dict)
-def get_market_breadth(trade_date: date = Query(...)) -> dict:
-    return {"trade_date": trade_date, "universe": "CN_A_SHARE", "status": "unavailable",
-            "coverage_ratio": 0.0, "valid_count": 0, "missing_count": 0, "excluded_count": 0,
-            "up_count": 0, "down_count": 0, "flat_count": 0, "limit_up_count": 0, "limit_down_count": 0}
+def get_market_breadth(trade_date: date | None = None, store: MarketStore = Depends(get_market_store)) -> dict:
+    selected = trade_date or datetime.now(timezone.utc).astimezone(SHANGHAI).date()
+    snapshot = verified_snapshot_breadth(selected)
+    if snapshot is not None:
+        return snapshot
+    return {"status": "unavailable", "trade_date": selected.isoformat(),
+            "reason": "verified_snapshot_unavailable", "source": "stage4f4_verified_snapshot"}

@@ -1,15 +1,18 @@
 import type { HistoryResponse, Quote, SearchItem } from '../types/stock'
 import type { Interval, MarketHistory, MarketQuote, MarketEvent } from '../types/market'
+import type { FinalAnalysisReport, KitPredictionRecord, KitPredictionUsage } from '../types/stage4d'
+
+const marketCode = (symbol: string) => symbol.trim().toUpperCase().replace(/\.(SH|SZ)$/, '').replace(/^(SH|SZ)(?=\d)/, '')
 
 const configuredBase = import.meta.env.VITE_API_BASE_URL as string | undefined
 const API_BASE = (configuredBase || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '')
 
-async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, signal?: AbortSignal, timeoutMs = 15000): Promise<T> {
   let response: Response
   try {
     response = await fetch(`${API_BASE}${path}`, {
       headers: { Accept: 'application/json' },
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     })
   } catch (error) {
     if (signal?.aborted) throw error
@@ -34,7 +37,7 @@ export function getHistory(symbol: string, range: HistoryResponse['range'], sign
 }
 
 export function getMarketQuote(symbol: string, signal?: AbortSignal): Promise<MarketQuote> {
-  return request<MarketQuote>(`/market/${encodeURIComponent(symbol)}/quote`, signal)
+  return request<MarketQuote>(`/market/${encodeURIComponent(marketCode(symbol))}/quote`, signal)
 }
 
 export function getWatchlistQuotes(symbols: string[], signal?: AbortSignal): Promise<MarketQuote[]> {
@@ -44,15 +47,70 @@ export function getWatchlistQuotes(symbols: string[], signal?: AbortSignal): Pro
 
 export function getMarketHistory(symbol: string, interval: Interval, signal?: AbortSignal): Promise<MarketHistory> {
   const now = Date.now()
-  const days = interval === '1d' ? 180 : 7
+  // Daily charts need enough real history for MA60 and longer trend context.
+  // The backend caps requests at ten years and still returns only source rows.
+  const days = interval === '1d' ? 1095 : 7
   const params = new URLSearchParams({
     interval, start: new Date(now - days * 86400000).toISOString(), end: new Date(now).toISOString(),
   })
-  return request<MarketHistory>(`/market/${encodeURIComponent(symbol)}/bars?${params}`, signal)
+  return request<MarketHistory>(`/market/${encodeURIComponent(marketCode(symbol))}/bars?${params}`, signal, 60000)
 }
+
+export interface AnalysisWatchItem { symbol: string; exchange: string; name: string; kind: 'stock' | 'index'; code?: string }
+export function getAnalysisWatchlist(): Promise<{ items: AnalysisWatchItem[]; source: string; status: string }> {
+  return request('/market/watchlist')
+}
+
+export function getAnalysisHistory(symbol: string, asOf: string): Promise<MarketHistory & { source?: string; last_updated?: string; reason?: string }> {
+  const params = new URLSearchParams({ as_of: asOf })
+  const code = marketCode(symbol)
+  const suffix = code.startsWith('6') ? 'SH' : 'SZ'
+  return request(`/market-analysis/${encodeURIComponent(`${code}.${suffix}`)}/bars?${params}`, undefined, 60000)
+}
+
+export function getIndexHistory(symbol: string, start: string, end: string): Promise<MarketHistory & { source?: string; latest_datetime?: string }> {
+  const params = new URLSearchParams({ interval: '1d', start, end })
+  return request(`/market/indexes/${encodeURIComponent(symbol)}/bars?${params}`, undefined, 60000)
+}
+
 
 export function getMarketEnvironment(signal?: AbortSignal) {
   return request<import('../components/MarketEnvironment').Environment>('/market/environment', signal)
+}
+
+export interface MarketBreadth {
+  status: 'available' | 'partial' | 'unavailable' | 'pending_verification'
+  reason?: string
+  trade_date?: string
+  previous_trade_date?: string
+  universe?: string
+  universe_count?: number
+  valid_count?: number
+  missing_count?: number
+  excluded_count?: number
+  up_count?: number
+  down_count?: number
+  flat_count?: number
+  advance_count?: number
+  decline_count?: number
+  unchanged_count?: number
+  limit_up_count?: number
+  limit_down_count?: number
+  coverage_ratio?: number
+  up_ratio?: number
+  advance_ratio?: number
+  advance_decline?: number
+  advance_decline_ratio?: number
+  up_down_ratio?: number | null
+  source?: string
+  fetched_at?: string
+  limit_rule_version?: string
+  basic_breadth?: { status?: string; source?: string }
+  limit_breadth?: { status?: string; reason?: string }
+}
+
+export function getMarketBreadth(tradeDate: string, signal?: AbortSignal): Promise<MarketBreadth> {
+  return request<MarketBreadth>(`/market/breadth?trade_date=${encodeURIComponent(tradeDate)}`, signal)
 }
 
 export function getMarketEvents(symbol: string, interval: Interval, signal?: AbortSignal): Promise<{ symbol: string; interval: Interval; events: MarketEvent[]; status: string }> {
@@ -145,5 +203,32 @@ export function getIntel(query: string, limit = 50, source: 'all' | 'news' | 'an
 
 export function getIntelSchedulerStatus(): Promise<IntelSchedulerStatus> {
   return intelRequest<IntelSchedulerStatus>('/intel/scheduler')
+}
+
+export function getFinalAnalysis(symbol: string, asOf = '2026-12-18T15:00:00+08:00', refresh = false, signal?: AbortSignal): Promise<FinalAnalysisReport> {
+  const params = new URLSearchParams({ as_of: asOf, refresh: String(refresh) })
+  return request<FinalAnalysisReport>(`/final-analysis/${encodeURIComponent(symbol)}?${params}`, signal, 210000)
+}
+
+export function getLatestAnalysis(symbol: string, signal: AbortSignal) {
+  return request<FinalAnalysisReport | null>(`/final-analysis/${encodeURIComponent(symbol)}/latest`, signal)
+}
+
+export function getMarketAnalysis(symbol: string, signal: AbortSignal) {
+  return request<import('../types/stage4d').MarketAnalysis>(`/market-analysis/${encodeURIComponent(symbol)}`, signal)
+}
+
+export function getKitPredictionIndex(signal?: AbortSignal) {
+  return request<{ status: string; count: number; rejected_count: number; items: import('../types/stage4d').KitPredictionIndexItem[] }>(
+    '/kit/predictions/index', signal,
+  )
+}
+
+export function getKitPrediction(stockCode: string, anchor: string, usageType: KitPredictionUsage,
+                                 signal?: AbortSignal): Promise<KitPredictionRecord | null> {
+  const params = new URLSearchParams({ anchor, usage_type: usageType })
+  return request<{ status: string; count: number; items: KitPredictionRecord[] }>(
+    `/kit/predictions/${encodeURIComponent(stockCode)}?${params}`, signal,
+  ).then(result => result.items[0] ?? null)
 }
 

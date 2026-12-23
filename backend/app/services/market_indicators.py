@@ -21,6 +21,10 @@ class IndicatorPoint(TypedDict):
     rsi6: Decimal | None
     rsi12: Decimal | None
     rsi24: Decimal | None
+    rsi14: Decimal | None
+    boll_mid: Decimal | None
+    boll_upper: Decimal | None
+    boll_lower: Decimal | None
 
 
 def calculate_daily_indicators(
@@ -104,13 +108,23 @@ def calculate_indicators(bars: Iterable[object]) -> list[IndicatorPoint]:
             dea[index] = signal
             compact_index += 1
     rsi = {period: _rsi(closes, period) for period in (6, 12, 24)}
+    rsi[14] = _rsi(closes, 14)
+    boll_mid = _sma(closes, 20)
+    boll_std: list[Decimal | None] = [None] * len(closes)
+    for boll_index in range(19, len(closes)):
+        mean = boll_mid[boll_index]
+        if mean is not None:
+            window = closes[boll_index - 19:boll_index + 1]
+            variance = sum(((value - mean) ** 2 for value in window), Decimal(0)) / Decimal(20)
+            boll_std[boll_index] = variance.sqrt()
     result: list[IndicatorPoint] = []
     for index, bar in enumerate(ordered):
         completed_index = completed_positions.get(id(bar))
         point: IndicatorPoint = {
             "timestamp": bar.timestamp.isoformat(), "ma5": None, "ma10": None,
             "ma20": None, "ma60": None, "dif": None, "dea": None, "macd": None,
-            "rsi6": None, "rsi12": None, "rsi24": None,
+            "rsi6": None, "rsi12": None, "rsi24": None, "rsi14": None,
+            "boll_mid": None, "boll_upper": None, "boll_lower": None,
         }
         if completed_index is not None:
             point.update({
@@ -122,6 +136,12 @@ def calculate_indicators(bars: Iterable[object]) -> list[IndicatorPoint]:
                 "rsi6": rsi[6][completed_index],
                 "rsi12": rsi[12][completed_index],
                 "rsi24": rsi[24][completed_index],
+                "rsi14": rsi[14][completed_index],
+                "boll_mid": boll_mid[completed_index],
+                "boll_upper": boll_mid[completed_index] + Decimal(2) * boll_std[completed_index]
+                if boll_mid[completed_index] is not None and boll_std[completed_index] is not None else None,
+                "boll_lower": boll_mid[completed_index] - Decimal(2) * boll_std[completed_index]
+                if boll_mid[completed_index] is not None and boll_std[completed_index] is not None else None,
             })
         result.append(point)
     return result

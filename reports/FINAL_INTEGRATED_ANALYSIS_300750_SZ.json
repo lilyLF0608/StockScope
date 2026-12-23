@@ -1,0 +1,1055 @@
+{
+  "schema_version": "stage4d-v1",
+  "stock_code": "300750.SZ",
+  "company_name": "宁德时代",
+  "as_of": "2026-11-20T15:00:00+08:00",
+  "generated_at": "2026-12-23T18:12:29.191411+08:00",
+  "input_snapshot_hash": "b1335838e9bd9af407daea8ca5189e199160a2948c88cc7165d5b63625800f85",
+  "input_snapshot": {
+    "stock_code": "300750.SZ",
+    "as_of": "2026-11-20T15:00:00+08:00",
+    "text_items": [],
+    "text_summary": {
+      "stock_code": "300750.SZ",
+      "as_of": "2026-11-20T15:00:00+08:00",
+      "text_count": 0,
+      "sentiment_mean": null,
+      "bullish_share": null,
+      "bearish_share": null,
+      "event_counts": {},
+      "status": "no_current_text"
+    },
+    "market_analysis": {
+      "stock_code": "300750.SZ",
+      "as_of": "2026-11-20T15:00:00+08:00",
+      "market_data": {
+        "source": "KiT inference_data verified parquet",
+        "adjustment": "hfq",
+        "volume_unit": "shares",
+        "rows": 698,
+        "latest_datetime": "2026-11-20T15:00:00",
+        "latest_close": 445.73,
+        "latest_volume": 45835434,
+        "latest_open": 450.07,
+        "latest_high": 453.97,
+        "latest_low": 440.66,
+        "recent_returns_pct": {
+          "1": -2.899529452770999,
+          "5": -4.172937180203807,
+          "20": -4.133777825572638
+        }
+      },
+      "technical_indicators": {
+        "ma5": 462.744,
+        "ma10": 470.684,
+        "ma20": 472.39399999999995,
+        "ma60": 567.9699999999999,
+        "dif": -20.933858364566902,
+        "dea": -23.28778849164631,
+        "macd": 4.707860254158817,
+        "rsi14": 33.35534963360941,
+        "boll_mid": 472.39399999999995,
+        "boll_upper": 508.90202454254313,
+        "boll_lower": 435.88597545745677
+      },
+      "kit_prediction": {
+        "status": "not_run",
+        "reason": "KIT_PREDICTION_PATH is not configured. Stage 2 outputs are not reused as latest prediction."
+      },
+      "data_quality": {
+        "missing_values": 0,
+        "duplicate_datetime": 0,
+        "future_rows_excluded": true,
+        "status": "verified_input"
+      },
+      "model_metadata": {
+        "kit_commit": "78c77f9bb44b7829162644966a2828c95c982d00",
+        "official_source_unchanged": true
+      }
+    },
+    "market_environment": {
+      "timestamp": "2026-11-20T15:00:00+08:00",
+      "session": "off_hours",
+      "indexes": [
+        {
+          "symbol": "SH000001",
+          "name": "上证指数",
+          "latest_close": 3533.79,
+          "return_pct": -1.2251161386620155,
+          "change": -43.83,
+          "historical_return_pct": null,
+          "trade_date": "2026-11-20",
+          "timestamp": "2026-11-20T01:30:00Z",
+          "source": "sina_index_daily",
+          "status": "available"
+        },
+        {
+          "symbol": "SZ399001",
+          "name": "深证成指",
+          "latest_close": 10256.39,
+          "return_pct": -3.0880074079673445,
+          "change": -326.81,
+          "historical_return_pct": null,
+          "trade_date": "2026-11-20",
+          "timestamp": "2026-11-20T01:30:00Z",
+          "source": "sina_index_daily",
+          "status": "available"
+        },
+        {
+          "symbol": "SH000300",
+          "name": "沪深300",
+          "latest_close": 3954.56,
+          "return_pct": -0.7598799449915179,
+          "change": -30.28,
+          "historical_return_pct": null,
+          "trade_date": "2026-11-20",
+          "timestamp": "2026-11-20T01:30:00Z",
+          "source": "sina_index_daily",
+          "status": "available"
+        },
+        {
+          "symbol": "SZ399006",
+          "name": "创业板指",
+          "latest_close": 2212.13,
+          "return_pct": -3.541123426966782,
+          "change": -81.21,
+          "historical_return_pct": null,
+          "trade_date": "2026-11-20",
+          "timestamp": "2026-11-20T01:30:00Z",
+          "source": "sina_index_daily",
+          "status": "available"
+        }
+      ],
+      "sector_distribution": [],
+      "events": [],
+      "status": "available",
+      "as_of": "2026-11-20T15:00:00+08:00"
+    },
+    "kit_prediction": {
+      "status": "historical_replay",
+      "usage_type": "historical_replay",
+      "is_live_forecast": false,
+      "prediction_generated_at": "2026-12-19T17:37:47+08:00",
+      "anchor_date": "2026-11-20T15:00:00+08:00",
+      "forecast_start_date": "2026-11-23",
+      "forecast_end_date": "2026-12-18",
+      "model_name": "step_market_284M_train260410",
+      "model_commit": "78c77f9bb44b7829162644966a2828c95c982d00",
+      "checkpoint_hash": "5e965929f02278b170462bad4ee34f054f0d78a8e8931b7b55fbceee0190858a",
+      "inference_device": "NVIDIA GeForce RTX 2080 Ti",
+      "path_count": 16,
+      "forecast_steps": 20,
+      "anchor_close": 445.73,
+      "median_return_20": 0.05321010492424261,
+      "q05_return_20": -0.0910178107192684,
+      "q95_return_20": 0.21672900387771876,
+      "median_path": [
+        {
+          "date": "2026-11-23",
+          "open": 446.56076783308725,
+          "high": 457.5869985538842,
+          "low": 441.47905267222285,
+          "close": 450.44263865705,
+          "volume": 45101838.27081241
+        },
+        {
+          "date": "2026-11-24",
+          "open": 452.1642510221179,
+          "high": 466.5888781642805,
+          "low": 448.7840896968475,
+          "close": 462.49569594039144,
+          "volume": 46101848.757606946
+        },
+        {
+          "date": "2026-11-25",
+          "open": 461.93629088819637,
+          "high": 464.2318472768537,
+          "low": 451.75622478630834,
+          "close": 454.27242787894943,
+          "volume": 40789739.26075703
+        },
+        {
+          "date": "2026-11-26",
+          "open": 456.39289416449714,
+          "high": 466.63896380109094,
+          "low": 454.65244212525954,
+          "close": 462.62495410008125,
+          "volume": 50142512.54239787
+        },
+        {
+          "date": "2026-11-27",
+          "open": 461.31579318125387,
+          "high": 465.0008202648056,
+          "low": 453.6189943274296,
+          "close": 460.01574137526865,
+          "volume": 36475068.601822555
+        },
+        {
+          "date": "2026-11-30",
+          "open": 461.9272020247504,
+          "high": 467.8379067881688,
+          "low": 452.6563551073317,
+          "close": 457.18356391642465,
+          "volume": 42073155.23130673
+        },
+        {
+          "date": "2026-12-01",
+          "open": 459.16667501509363,
+          "high": 465.9456190707583,
+          "low": 453.9814762507251,
+          "close": 461.02913902408204,
+          "volume": 40294391.064315036
+        },
+        {
+          "date": "2026-12-02",
+          "open": 466.9267579573268,
+          "high": 473.7397836820629,
+          "low": 458.8245407127714,
+          "close": 464.1705547802576,
+          "volume": 38525998.50884813
+        },
+        {
+          "date": "2026-12-03",
+          "open": 465.9059655047679,
+          "high": 471.94222226438467,
+          "low": 459.88072415033815,
+          "close": 465.8610119891713,
+          "volume": 40191990.205084704
+        },
+        {
+          "date": "2026-12-04",
+          "open": 466.70294246772147,
+          "high": 484.61687296460127,
+          "low": 463.0348182441852,
+          "close": 481.3890481297768,
+          "volume": 43907269.16931586
+        },
+        {
+          "date": "2026-12-07",
+          "open": 484.71399026380107,
+          "high": 493.89589760111056,
+          "low": 475.7866890187714,
+          "close": 477.3492826507736,
+          "volume": 41394034.14894755
+        },
+        {
+          "date": "2026-12-08",
+          "open": 485.2209411177661,
+          "high": 503.14817429439773,
+          "low": 480.57092806209266,
+          "close": 493.3667096000406,
+          "volume": 52612499.46631981
+        },
+        {
+          "date": "2026-12-09",
+          "open": 492.7388075695109,
+          "high": 505.2641181811891,
+          "low": 484.96894226290465,
+          "close": 499.3715693061039,
+          "volume": 56097933.99050288
+        },
+        {
+          "date": "2026-12-10",
+          "open": 501.1673076444864,
+          "high": 514.3009184071731,
+          "low": 496.27120657984835,
+          "close": 510.1001973592322,
+          "volume": 53159721.674387805
+        },
+        {
+          "date": "2026-12-11",
+          "open": 509.1990370263975,
+          "high": 509.53674247550896,
+          "low": 484.31722976083165,
+          "close": 490.0498298012312,
+          "volume": 62910667.294320084
+        },
+        {
+          "date": "2026-12-14",
+          "open": 493.9910694993087,
+          "high": 499.3322541856685,
+          "low": 484.42592171872326,
+          "close": 493.7862475573221,
+          "volume": 45202812.45930728
+        },
+        {
+          "date": "2026-12-15",
+          "open": 489.8491826271322,
+          "high": 491.8057293352415,
+          "low": 483.06874188494965,
+          "close": 485.11014317810583,
+          "volume": 38548732.139926046
+        },
+        {
+          "date": "2026-12-16",
+          "open": 484.9758308667956,
+          "high": 487.7839195278348,
+          "low": 473.5512977273686,
+          "close": 477.2275058912269,
+          "volume": 33132525.82676078
+        },
+        {
+          "date": "2026-12-17",
+          "open": 481.13385055605875,
+          "high": 491.0944296703053,
+          "low": 476.5728700900122,
+          "close": 483.6138815871342,
+          "volume": 30395778.71165572
+        },
+        {
+          "date": "2026-12-18",
+          "open": 482.77917728500705,
+          "high": 485.31299781434745,
+          "low": 468.49174020994735,
+          "close": 469.4473400678827,
+          "volume": 31472776.96463396
+        }
+      ],
+      "q05_path": [
+        {
+          "date": "2026-11-23",
+          "open": 441.2027758089981,
+          "high": 444.7962990139728,
+          "low": 431.9692997517657,
+          "close": 440.3465969667737,
+          "volume": 38774422.2469164
+        },
+        {
+          "date": "2026-11-24",
+          "open": 438.3976020716547,
+          "high": 448.09138468172694,
+          "low": 434.47033706578935,
+          "close": 438.1439315112609,
+          "volume": 31587121.09291455
+        },
+        {
+          "date": "2026-11-25",
+          "open": 437.5607877575155,
+          "high": 442.6000772405194,
+          "low": 431.58017060628686,
+          "close": 432.5841572072315,
+          "volume": 27538025.986445326
+        },
+        {
+          "date": "2026-11-26",
+          "open": 430.8083025679061,
+          "high": 437.30859281648844,
+          "low": 427.0238350874625,
+          "close": 432.6840835135105,
+          "volume": 26649905.464726124
+        },
+        {
+          "date": "2026-11-27",
+          "open": 431.165138739623,
+          "high": 436.1338857837894,
+          "low": 424.82714595394407,
+          "close": 426.85343177377706,
+          "volume": 22030512.59882971
+        },
+        {
+          "date": "2026-11-30",
+          "open": 425.9042100747298,
+          "high": 433.4581080454217,
+          "low": 418.3998843780719,
+          "close": 419.705169405765,
+          "volume": 30924080.280010253
+        },
+        {
+          "date": "2026-12-01",
+          "open": 419.2489964177861,
+          "high": 428.7826383913608,
+          "low": 414.2429961471719,
+          "close": 423.58481926867427,
+          "volume": 31356355.101947926
+        },
+        {
+          "date": "2026-12-02",
+          "open": 424.42484120782535,
+          "high": 429.3571353779688,
+          "low": 419.51456805940353,
+          "close": 423.0747255147273,
+          "volume": 24760782.946904734
+        },
+        {
+          "date": "2026-12-03",
+          "open": 423.29690539860854,
+          "high": 432.34944921922613,
+          "low": 421.4039190763024,
+          "close": 426.5157079169214,
+          "volume": 28871141.009423554
+        },
+        {
+          "date": "2026-12-04",
+          "open": 429.0248399773647,
+          "high": 434.43696212324926,
+          "low": 423.1579457058491,
+          "close": 430.82521402277274,
+          "volume": 29029998.256757792
+        },
+        {
+          "date": "2026-12-07",
+          "open": 432.30611228275814,
+          "high": 437.06407736516144,
+          "low": 428.04234449495664,
+          "close": 432.9050877317557,
+          "volume": 35797629.106534906
+        },
+        {
+          "date": "2026-12-08",
+          "open": 433.0907722188597,
+          "high": 441.7020764588271,
+          "low": 430.4287359725605,
+          "close": 436.9704199856238,
+          "volume": 30160334.05258092
+        },
+        {
+          "date": "2026-12-09",
+          "open": 442.10021562031733,
+          "high": 452.12683738885835,
+          "low": 435.42545009977647,
+          "close": 447.64599795903996,
+          "volume": 31159146.235929854
+        },
+        {
+          "date": "2026-12-10",
+          "open": 444.27796159128945,
+          "high": 447.46560716865395,
+          "low": 435.5695076958028,
+          "close": 439.8804519096551,
+          "volume": 36610958.46032996
+        },
+        {
+          "date": "2026-12-11",
+          "open": 438.13260119823605,
+          "high": 438.63612298757175,
+          "low": 415.7553402323243,
+          "close": 416.2624871747083,
+          "volume": 37513796.935977034
+        },
+        {
+          "date": "2026-12-14",
+          "open": 419.0303065437466,
+          "high": 424.0295786144755,
+          "low": 411.6015287038216,
+          "close": 415.6443138386892,
+          "volume": 29155499.15833588
+        },
+        {
+          "date": "2026-12-15",
+          "open": 418.0593482680141,
+          "high": 419.2620670737841,
+          "low": 409.6710371903391,
+          "close": 410.3114539179953,
+          "volume": 29632341.060622633
+        },
+        {
+          "date": "2026-12-16",
+          "open": 406.2282886541126,
+          "high": 410.16417522195195,
+          "low": 401.3896228593962,
+          "close": 405.47309103305304,
+          "volume": 22310235.212554663
+        },
+        {
+          "date": "2026-12-17",
+          "open": 407.1398307779252,
+          "high": 414.4403304802254,
+          "low": 405.31358872263274,
+          "close": 410.9358909303737,
+          "volume": 19165472.34084733
+        },
+        {
+          "date": "2026-12-18",
+          "open": 410.9659305177547,
+          "high": 413.9077703797257,
+          "low": 402.7706130781643,
+          "close": 405.1606312281005,
+          "volume": 26464480.791600607
+        }
+      ],
+      "q95_path": [
+        {
+          "date": "2026-11-23",
+          "open": 455.00898692220755,
+          "high": 490.5258384053536,
+          "low": 454.4111926558581,
+          "close": 486.48715720620953,
+          "volume": 88983053.91120985
+        },
+        {
+          "date": "2026-11-24",
+          "open": 491.420095548569,
+          "high": 527.1430193152828,
+          "low": 490.56817651544526,
+          "close": 517.4945240448272,
+          "volume": 122177918.90441372
+        },
+        {
+          "date": "2026-11-25",
+          "open": 516.5135091304876,
+          "high": 520.193465612862,
+          "low": 502.56466210924015,
+          "close": 506.1901041443318,
+          "volume": 88560070.73384409
+        },
+        {
+          "date": "2026-11-26",
+          "open": 502.9472444879978,
+          "high": 516.9868948065457,
+          "low": 498.10220275536403,
+          "close": 502.4870931587485,
+          "volume": 69144493.27469379
+        },
+        {
+          "date": "2026-11-27",
+          "open": 504.1565546457986,
+          "high": 511.43653397811516,
+          "low": 493.9456545780282,
+          "close": 503.0748649017244,
+          "volume": 57563851.10157787
+        },
+        {
+          "date": "2026-11-30",
+          "open": 507.76407614608297,
+          "high": 512.9130068522206,
+          "low": 497.62369714843913,
+          "close": 500.2761350063069,
+          "volume": 68642741.54932487
+        },
+        {
+          "date": "2026-12-01",
+          "open": 498.3557582712012,
+          "high": 522.6939332993011,
+          "low": 498.06181761135866,
+          "close": 518.3152543744923,
+          "volume": 54774553.236983776
+        },
+        {
+          "date": "2026-12-02",
+          "open": 515.1232315967782,
+          "high": 528.6282642676749,
+          "low": 509.48893160943413,
+          "close": 519.474553197781,
+          "volume": 72240403.62001602
+        },
+        {
+          "date": "2026-12-03",
+          "open": 515.9162639351279,
+          "high": 536.6406636390876,
+          "low": 513.6645720476985,
+          "close": 522.4635435273951,
+          "volume": 72357516.35985455
+        },
+        {
+          "date": "2026-12-04",
+          "open": 521.7031456449544,
+          "high": 528.2924000473455,
+          "low": 509.6786010983807,
+          "close": 519.7285794911146,
+          "volume": 87224779.79615644
+        },
+        {
+          "date": "2026-12-07",
+          "open": 523.6001015178165,
+          "high": 538.8864505343053,
+          "low": 516.5993161805238,
+          "close": 521.1529359139897,
+          "volume": 89116743.54069047
+        },
+        {
+          "date": "2026-12-08",
+          "open": 527.513472491619,
+          "high": 545.4261305671072,
+          "low": 523.2709930408165,
+          "close": 533.209368818196,
+          "volume": 94211986.53379744
+        },
+        {
+          "date": "2026-12-09",
+          "open": 534.0887799439299,
+          "high": 552.3458957348465,
+          "low": 526.6485143459855,
+          "close": 539.3960606169064,
+          "volume": 84569376.8306557
+        },
+        {
+          "date": "2026-12-10",
+          "open": 538.4434631635904,
+          "high": 569.602309971742,
+          "low": 534.2241682516344,
+          "close": 561.4837925900135,
+          "volume": 77904107.4821316
+        },
+        {
+          "date": "2026-12-11",
+          "open": 553.3184474694583,
+          "high": 561.4360108236733,
+          "low": 540.8374226385804,
+          "close": 546.3113395864748,
+          "volume": 106091067.16886725
+        },
+        {
+          "date": "2026-12-14",
+          "open": 545.0810378039255,
+          "high": 554.6935378764082,
+          "low": 542.4246058626587,
+          "close": 550.8634422637618,
+          "volume": 62273306.39904195
+        },
+        {
+          "date": "2026-12-15",
+          "open": 547.7211903417259,
+          "high": 549.5703778664802,
+          "low": 536.6211156339739,
+          "close": 538.1635326592746,
+          "volume": 61628338.977756955
+        },
+        {
+          "date": "2026-12-16",
+          "open": 540.8437464524243,
+          "high": 547.025158923001,
+          "low": 534.8870746238031,
+          "close": 538.4983933043899,
+          "volume": 50265183.94461176
+        },
+        {
+          "date": "2026-12-17",
+          "open": 540.502608705179,
+          "high": 553.7145203028136,
+          "low": 538.0555785804941,
+          "close": 552.1180631326835,
+          "volume": 51567861.89613286
+        },
+        {
+          "date": "2026-12-18",
+          "open": 554.2025815259283,
+          "high": 562.8768476300925,
+          "low": 538.7535435416863,
+          "close": 542.3326188984156,
+          "volume": 63532129.49788033
+        }
+      ],
+      "path_direction_fraction": {
+        "up": 0.8125,
+        "down": 0.1875,
+        "flat": 0.0,
+        "interpretation": "uncalibrated_model_path_fraction"
+      },
+      "provenance_status": "verified_artifact",
+      "availability_note": "Generated after the forecast interval ended; historical replay or retrospective evaluation only.",
+      "raw_paths_sha256": "f4da00a82394f443f830c31e5f1e1618c14fbd6c537fafc241f6c7179b354da5"
+    },
+    "text_quality": {
+      "excluded": {
+        "after_cutoff": 100
+      },
+      "sources": {
+        "eastmoney_news": {
+          "status": "unknown"
+        },
+        "cninfo_announcement": {
+          "status": "unknown"
+        },
+        "tavily_search": {
+          "status": "unknown"
+        }
+      },
+      "error": null
+    },
+    "report_evidence": {
+      "M1": {
+        "source": "KiT inference_data verified parquet",
+        "adjustment": "hfq",
+        "volume_unit": "shares",
+        "rows": 698,
+        "latest_datetime": "2026-11-20T15:00:00",
+        "latest_close": 445.73,
+        "latest_volume": 45835434,
+        "latest_open": 450.07,
+        "latest_high": 453.97,
+        "latest_low": 440.66,
+        "recent_returns_pct": {
+          "1": -2.899529452770999,
+          "5": -4.172937180203807,
+          "20": -4.133777825572638
+        }
+      },
+      "M_ma5": 462.744,
+      "M_ma10": 470.684,
+      "M_ma20": 472.39399999999995,
+      "M_ma60": 567.9699999999999,
+      "M_dif": -20.933858364566902,
+      "M_dea": -23.28778849164631,
+      "M_macd": 4.707860254158817,
+      "M_rsi14": 33.35534963360941,
+      "M_boll_mid": 472.39399999999995,
+      "M_boll_upper": 508.90202454254313,
+      "M_boll_lower": 435.88597545745677,
+      "I1": {
+        "symbol": "SH000001",
+        "name": "上证指数",
+        "latest_close": 3533.79,
+        "return_pct": -1.2251161386620155,
+        "trade_date": "2026-11-20",
+        "source": "sina_index_daily",
+        "status": "available",
+        "context_only": true
+      },
+      "I2": {
+        "symbol": "SZ399001",
+        "name": "深证成指",
+        "latest_close": 10256.39,
+        "return_pct": -3.0880074079673445,
+        "trade_date": "2026-11-20",
+        "source": "sina_index_daily",
+        "status": "available",
+        "context_only": true
+      },
+      "I3": {
+        "symbol": "SH000300",
+        "name": "沪深300",
+        "latest_close": 3954.56,
+        "return_pct": -0.7598799449915179,
+        "trade_date": "2026-11-20",
+        "source": "sina_index_daily",
+        "status": "available",
+        "context_only": true
+      },
+      "I4": {
+        "symbol": "SZ399006",
+        "name": "创业板指",
+        "latest_close": 2212.13,
+        "return_pct": -3.541123426966782,
+        "trade_date": "2026-11-20",
+        "source": "sina_index_daily",
+        "status": "available",
+        "context_only": true
+      },
+      "K1": {
+        "status": "historical_replay",
+        "usage_type": "historical_replay",
+        "anchor_date": "2026-11-20T15:00:00+08:00",
+        "forecast_start_date": "2026-11-23",
+        "forecast_end_date": "2026-12-18",
+        "model_name": "step_market_284M_train260410",
+        "model_commit": "78c77f9bb44b7829162644966a2828c95c982d00",
+        "checkpoint_hash": "5e965929f02278b170462bad4ee34f054f0d78a8e8931b7b55fbceee0190858a",
+        "prediction_generated_at": "2026-12-19T17:37:47+08:00",
+        "median_return_20": 0.05321010492424261,
+        "q05_return_20": -0.0910178107192684,
+        "q95_return_20": 0.21672900387771876,
+        "path_direction_fraction": {
+          "up": 0.8125,
+          "down": 0.1875,
+          "flat": 0.0,
+          "interpretation": "uncalibrated_model_path_fraction"
+        },
+        "availability_note": "Generated after the forecast interval ended; historical replay or retrospective evaluation only.",
+        "is_live_forecast": false
+      },
+      "K2": {
+        "description": "KiT Control Signal and explicit fusion calculation",
+        "control_signal": {
+          "status": "available",
+          "direction": "bullish",
+          "median_return_20": 0.05321010492424261,
+          "q05_return_20": -0.0910178107192684,
+          "q95_return_20": 0.21672900387771876,
+          "path_up_fraction": 0.8125,
+          "path_fraction_interpretation": "uncalibrated_model_path_fraction",
+          "usage_type": "historical_replay",
+          "is_live_forecast": false,
+          "formula": "direction=sign(median_return_20) with ±1pp neutral band; path fraction is descriptive only"
+        },
+        "decision_fusion": {
+          "direction": "neutral",
+          "score": -0.057168585081583956,
+          "conflict": "conflict",
+          "components": [
+            {
+              "name": "technical",
+              "score": -1,
+              "weight": 0.25
+            },
+            {
+              "name": "kit",
+              "score": 0.5321010492424261,
+              "weight": 0.4
+            }
+          ],
+          "weights": {
+            "text": 0.35,
+            "technical": 0.25,
+            "kit": 0.4
+          },
+          "formula": "renormalized weighted mean of text polarity, technical direction and clipped KiT median 20-day return / 10%; no probability",
+          "data_quality": "partial"
+        }
+      }
+    }
+  },
+  "roles": {
+    "bull": {
+      "status": "generated",
+      "content": {
+        "claims": [
+          {
+            "text": "观察：最新价445.73低于MA5、MA10和MA20（分别462.744、470.684、472.394），近5日和20日收益率分别为-4.17%和-4.13%，技术面偏弱。解释：短期仍承压。",
+            "refs": [
+              "M1",
+              "M_ma5",
+              "M_ma10",
+              "M_ma20"
+            ]
+          },
+          {
+            "text": "观察：RSI14为33.36，接近偏弱区间；布林下轨为435.89，最新价仍高于下轨。解释：下行压力存在，但盘面已接近下方技术支撑。",
+            "refs": [
+              "M_rsi14",
+              "M_boll_lower",
+              "M1"
+            ]
+          },
+          {
+            "text": "KiT历史回放的20日收益率中位数为5.32%，方向信号为看多；但其标注为非实时历史回放，且技术与KiT融合结果为中性，信号存在冲突。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "观察：11月20日上证、深证成指、沪深300和创业板指分别下跌1.23%、3.09%、0.76%和3.54%。解释：整体市场走弱可能放大个股压力。",
+            "refs": [
+              "I1",
+              "I2",
+              "I3",
+              "I4"
+            ]
+          },
+          {
+            "text": "观察：最新价低于MA60（567.97），DIF为-20.93、DEA为-23.29，且近1日收益率为-2.90%。解释：中期趋势和短线动能均未显示明确改善。",
+            "refs": [
+              "M1",
+              "M_ma60",
+              "M_dif",
+              "M_dea"
+            ]
+          },
+          {
+            "text": "KiT给出的Q05至Q95收益区间为-9.10%至21.67%，区间较宽；该结果属于历史回放，不能作为实时预测。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          }
+        ],
+        "outlook": "分歧"
+      },
+      "model": "gpt-6.2-sol",
+      "model_source": "provider_response",
+      "snapshot_hash": "b1335838e9bd9af407daea8ca5189e199160a2948c88cc7165d5b63625800f85",
+      "started_at": "2026-12-23T18:11:56.683345+08:00",
+      "duration_seconds": 11.922
+    },
+    "bear": {
+      "status": "generated",
+      "content": {
+        "claims": [
+          {
+            "text": "观察：该股11月20日收盘445.73，近1日、5日和20日分别下跌2.90%、4.17%和4.13%；收盘低于MA5（462.744）及MA20（472.394）。",
+            "refs": [
+              "M1",
+              "M_ma5",
+              "M_ma20"
+            ]
+          },
+          {
+            "text": "观察：KiT给出20日中位回报5.32%的偏多信号，但标注为历史回放，且预测生成时间晚于预测区间结束。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "技术指标偏弱：RSI14为33.36，MACD为4.71且DIF为-20.93；这些读数支持压力判断，但不构成确定的后续走势。",
+            "refs": [
+              "M_rsi14",
+              "M_macd",
+              "M_dif"
+            ]
+          },
+          {
+            "text": "方向证据存在冲突：融合结果为中性、数据质量为部分；KiT信号属回溯结果，不能视为当时可用的实时预测。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          }
+        ],
+        "outlook": "分歧"
+      },
+      "model": "gpt-6.2-sol",
+      "model_source": "provider_response",
+      "snapshot_hash": "b1335838e9bd9af407daea8ca5189e199160a2948c88cc7165d5b63625800f85",
+      "started_at": "2026-12-23T18:12:08.607010+08:00",
+      "duration_seconds": 9.406
+    },
+    "chief": {
+      "status": "generated",
+      "content": {
+        "claims": [
+          {
+            "text": "观察：11月20日收盘445.73，近1日、5日和20日分别下跌2.90%、4.17%和4.13%；价格低于MA5、MA20及MA60，技术面偏弱。",
+            "refs": [
+              "M1",
+              "M_ma5",
+              "M_ma20",
+              "M_ma60"
+            ]
+          },
+          {
+            "text": "多头依据：收盘仍高于布林下轨435.89；KiT回放的20日中位回报为5.32%。但KiT是在区间结束后生成的历史回放，不是实时预测。",
+            "refs": [
+              "M1",
+              "M_boll_lower",
+              "K1",
+              "K2"
+            ]
+          },
+          {
+            "text": "空头依据：RSI14为33.36，DIF为-20.93，且当日主要指数均下跌；这些观察与技术面偏弱相符，但不能单独确定后续走势。",
+            "refs": [
+              "M_rsi14",
+              "M_dif",
+              "I1",
+              "I2",
+              "I3",
+              "I4"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "多空证据冲突：技术方向评分为-1，KiT中位回报对应看多，但融合结果为中性、冲突标记为conflict，数据质量为partial。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          },
+          {
+            "text": "KiT回放区间较宽（Q05为-9.10%、Q95为21.67%），且生成时间晚于预测区间结束；其结果不能作为实时信号。",
+            "refs": [
+              "K1",
+              "K2"
+            ]
+          }
+        ],
+        "outlook": "分歧",
+        "comparison": [
+          {
+            "text": "空头理由：价格低于多条均线、近1/5/20日收益为负，RSI14为33.36；多头理由：价格仍高于布林下轨，KiT回放中位回报为正5.32%。",
+            "refs": [
+              "M1",
+              "M_ma5",
+              "M_ma20",
+              "M_ma60",
+              "M_rsi14",
+              "M_boll_lower",
+              "K1"
+            ]
+          },
+          {
+            "text": "取舍：盘面证据偏弱，但多头依据中的KiT属于事后历史回放；融合计算为中性且标记冲突，因此不足以消除技术面偏弱所体现的不确定性。",
+            "refs": [
+              "M1",
+              "K1",
+              "K2"
+            ]
+          }
+        ]
+      },
+      "model": "gpt-6.2-sol",
+      "model_source": "provider_response",
+      "snapshot_hash": "b1335838e9bd9af407daea8ca5189e199160a2948c88cc7165d5b63625800f85",
+      "started_at": "2026-12-23T18:12:18.021462+08:00",
+      "duration_seconds": 11.172
+    }
+  },
+  "signals": {
+    "text_sentiment": {
+      "direction": "unavailable",
+      "value": null
+    },
+    "text_events": {
+      "event_counts": {},
+      "direction": "unavailable"
+    },
+    "technical": {
+      "direction": "bearish",
+      "basis": "latest close versus MA20"
+    },
+    "market_environment": {
+      "direction": "bearish",
+      "mean_index_return_pct": -2.153531729646915,
+      "available_index_count": 4,
+      "reference_only": true,
+      "causal_relationship_established": false
+    },
+    "kit": {
+      "status": "historical_replay",
+      "artifact_status": "historical_replay",
+      "is_forecast": false
+    },
+    "control_signal": {
+      "status": "available",
+      "direction": "bullish",
+      "median_return_20": 0.05321010492424261,
+      "q05_return_20": -0.0910178107192684,
+      "q95_return_20": 0.21672900387771876,
+      "path_up_fraction": 0.8125,
+      "path_fraction_interpretation": "uncalibrated_model_path_fraction",
+      "usage_type": "historical_replay",
+      "is_live_forecast": false,
+      "formula": "direction=sign(median_return_20) with ±1pp neutral band; path fraction is descriptive only"
+    },
+    "decision_fusion": {
+      "direction": "neutral",
+      "score": -0.057168585081583956,
+      "conflict": "conflict",
+      "components": [
+        {
+          "name": "technical",
+          "score": -1,
+          "weight": 0.25
+        },
+        {
+          "name": "kit",
+          "score": 0.5321010492424261,
+          "weight": 0.4
+        }
+      ],
+      "weights": {
+        "text": 0.35,
+        "technical": 0.25,
+        "kit": 0.4
+      },
+      "formula": "renormalized weighted mean of text polarity, technical direction and clipped KiT median 20-day return / 10%; no probability",
+      "data_quality": "partial"
+    },
+    "consistency": "consistent",
+    "missing": [
+      "text"
+    ]
+  },
+  "limits": [
+    "三位分析师复用同一份证据，角色结论之间不构成独立统计验证。",
+    "文本是数据库保存的公告元信息及新闻摘录；关键词计数反映样本语调，无法推断股价涨跌概率。",
+    "行情来自事后验收的新浪后复权文件。只使用截至分析时点的完整日线；文件的历史版本和当时实际取得时间未核验。",
+    "本报告保留实际抓取截止条件，来源覆盖和转载去重可能不完整。KiT 当前实时预测不可用。匹配到的 KiT 结果仅为 historical_replay，生成时间晚于预测区间，不代表当时可用的实时预测。"
+  ],
+  "status": "complete"
+}
