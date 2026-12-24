@@ -52,24 +52,58 @@ def test_breadth_requires_completed_session_and_verified_references(tmp_path, mo
         assert connection.execute("SELECT COUNT(*) FROM market_breadth_snapshots").fetchone()[0] == 1
 
 
-def test_verified_snapshot_keeps_basic_available_when_limits_pending(tmp_path, monkeypatch):
-    snapshot = tmp_path / "MARKET_BREADTH_20261222.json"
+def write_snapshot(directory, day="2026-12-22", status="available"):
+    directory.mkdir(parents=True, exist_ok=True)
+    snapshot = directory / f"MARKET_BREADTH_{day.replace('-', '')}.json"
     snapshot.write_text(json.dumps({
-        "trade_date": "2026-12-22", "previous_trade_date": "2026-12-21",
+        "trade_date": day, "previous_trade_date": "2026-12-21",
         "universe_count": 5583, "excluded_count": 8,
-        "BASIC_BREADTH": {"status": "available", "valid_count": 5575, "missing_count": 0,
+        "BASIC_BREADTH": {"status": status, "valid_count": 5575, "missing_count": 0,
                           "coverage_ratio": 1, "up_count": 1081, "down_count": 4404,
                           "flat_count": 90, "up_ratio": 0.1939, "up_down_ratio": 0.24546,
                           "source": "verified fixture"},
         "LIMIT_BREADTH": {"status": "unavailable", "limit_up_count": None,
-                           "limit_down_count": None},
+                           "limit_down_count": 0},
     }), encoding="utf-8")
-    monkeypatch.setattr(market_breadth, "SNAPSHOT_PATH", snapshot)
-    result = market_breadth.verified_snapshot_breadth(date(2026, 12, 22))
+    return snapshot
+
+
+def test_verified_snapshot_keeps_basic_available_when_limits_pending(tmp_path, monkeypatch):
+    monkeypatch.setattr(market_breadth, "SNAPSHOT_DIR", tmp_path / "missing")
+    snapshots = tmp_path / "market_breadth"
+    write_snapshot(snapshots)
+    now = datetime(2026, 12, 23, 8, tzinfo=timezone.utc)
+    result = market_breadth.verified_snapshot_breadth(date(2026, 12, 22), data_dir=tmp_path, now=now)
     assert result["status"] == "available"
     assert result["up_count"] == 1081 and result["limit_up_count"] is None
+    assert result["limit_down_count"] is None
     assert result["limit_breadth"]["status"] == "pending_verification"
-    fallback = market_breadth.verified_snapshot_breadth(date(2026, 12, 23))
+    write_snapshot(snapshots, "2026-12-23", status="partial")
+    fallback = market_breadth.verified_snapshot_breadth(date(2026, 12, 23), data_dir=tmp_path, now=now)
     assert fallback["trade_date"] == "2026-12-22"
     assert fallback["requested_trade_date"] == "2026-12-23"
     assert fallback["fallback_used"] is True
+    write_snapshot(snapshots, "2026-12-23")
+    preclose = market_breadth.verified_snapshot_breadth(date(2026, 12, 23), data_dir=tmp_path,
+                                                        now=now.replace(hour=6))
+    assert preclose["trade_date"] == "2026-12-22"
+    latest = market_breadth.verified_snapshot_breadth(date(2026, 12, 23), data_dir=tmp_path, now=now)
+    assert latest["trade_date"] == "2026-12-23"
+    earlier = market_breadth.verified_snapshot_breadth(DAY, data_dir=tmp_path, now=now)
+    assert earlier["status"] == "unavailable" and earlier["trade_date"] is None
+    assert earlier["limit_breadth"]["status"] == "pending_verification"
+
+
+def test_home_environment_and_breadth_use_the_same_persistent_snapshot(tmp_path, monkeypatch):
+    from app.routers import market
+
+    monkeypatch.setattr(market_breadth, "SNAPSHOT_DIR", tmp_path / "missing")
+    monkeypatch.setattr(market, "market_data_enabled", lambda: False)
+    write_snapshot(tmp_path / "market_breadth")
+    store = MarketStore(tmp_path / "market.db")
+    store.initialize()
+    breadth = market.get_market_breadth(store=store)
+    environment = market.get_market_environment(store=store)
+    assert breadth["trade_date"] == "2026-12-22"
+    assert environment.breadth == breadth
+    assert len(environment.indexes) == 4

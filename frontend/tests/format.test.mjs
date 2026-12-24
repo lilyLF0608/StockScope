@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 async function loadUtility(name) {
@@ -13,6 +15,27 @@ const market = await loadUtility('market')
 const intelStatus = await loadUtility('intelStatus')
 const marketPrice = await loadUtility('marketPrice')
 const requestGuard = await loadUtility('requestGuard')
+
+test('market breadth renders the snapshot date, metrics and independent pending limits', async () => {
+  const source = await readFile(new URL('../src/components/MarketEnvironment.tsx', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX },
+  })
+  const script = outputText.replace('"react/jsx-runtime"', JSON.stringify(import.meta.resolve('react/jsx-runtime')))
+  const { MarketEnvironment } = await import(`data:text/javascript;base64,${Buffer.from(script).toString('base64')}`)
+  const data = { indexes: [], breadth: {
+    status: 'available', basic_breadth: { status: 'available' }, limit_breadth: { status: 'pending_verification' },
+    trade_date: '2026-12-22', requested_trade_date: '2026-12-24', fallback_used: true,
+    up_count: 1081, down_count: 4404, flat_count: 90, up_ratio: 0.193901, up_down_ratio: 0.24545867,
+    limit_up_count: 0, limit_down_count: 0,
+  } }
+  const html = renderToStaticMarkup(createElement(MarketEnvironment, { data }))
+  for (const text of ['2026-12-22', '2026-12-24', '1,081', '4,404', '90', '19.39%', '0.24546']) {
+    assert.ok(html.includes(text), text)
+  }
+  assert.equal([...html.matchAll(/<dd>待核验<\/dd>/g)].length, 2)
+  assert.ok(!html.includes('<dd>0</dd>'))
+})
 
 test('market price labels distinguish a live quote from a completed close and history', () => {
   assert.deepEqual(marketPrice.priceStatusLabel, {

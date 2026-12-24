@@ -13,7 +13,7 @@ export interface IndexClose {
 interface Breadth {
   status: string
   reason?: string
-  trade_date?: string
+  trade_date?: string | null
   requested_trade_date?: string
   fallback_used?: boolean
   source?: string
@@ -21,6 +21,7 @@ interface Breadth {
   latest_list_count?: number | null
   latest_list_date?: string | null
   valid_count?: number | null
+  excluded_count?: number | null
   missing_count?: number | null
   coverage_ratio?: number | null
   up_count?: number | null
@@ -80,19 +81,23 @@ export function MarketEnvironment({ data, error }: { data?: Environment; error?:
 function BreadthSummary({ data }: { data: Breadth }) {
   const count = (value?: number | null) => value == null ? '—' : value.toLocaleString('zh-CN')
   const percent = (value?: number | null) => value == null ? '—' : `${(value * 100).toFixed(2)}%`
+  const basicAvailable = (data.basic_breadth?.status ?? data.status) === 'available'
+  const limitPending = data.limit_breadth?.status !== 'available' || data.limit_up_count == null || data.limit_down_count == null
   const metrics = [
-    ['上涨', count(data.up_count)], ['下跌', count(data.down_count)], ['平盘', count(data.flat_count)],
-    ['涨停', count(data.limit_up_count)], ['跌停', count(data.limit_down_count)],
-    ['上涨比例', percent(data.up_ratio)], ['涨跌比', data.up_down_ratio?.toFixed(2) ?? '—'],
+    ['上涨', basicAvailable ? count(data.up_count) : '—'],
+    ['下跌', basicAvailable ? count(data.down_count) : '—'],
+    ['平盘', basicAvailable ? count(data.flat_count) : '—'],
+    ['涨停', limitPending ? '待核验' : count(data.limit_up_count)],
+    ['跌停', limitPending ? '待核验' : count(data.limit_down_count)],
+    ['上涨比例', basicAvailable ? percent(data.up_ratio) : '—'],
+    ['涨跌比', basicAvailable ? (data.up_down_ratio?.toFixed(5) ?? '—') : '—'],
   ]
-  const basicAvailable = data.basic_breadth?.status === 'available' || data.status === 'available'
-  const limitPending = data.limit_breadth?.status === 'unavailable' || data.limit_up_count == null || data.limit_down_count == null
   return <div className="environment-breadth" data-status={data.status}>
     <div><strong>全市场广度</strong> <span>{data.trade_date ?? '交易日未知'} · {basicAvailable ? '基础广度已验收' : '基础广度不可用'}</span></div>
     {data.fallback_used && <p>请求日期 {data.requested_trade_date} 暂无快照，当前展示最近已验收统计日期 {data.trade_date}。</p>}
     {data.reason && <p>{reasons[data.reason] ?? data.reason}</p>}
-    <dl className="breadth-grid">{metrics.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{(name === '涨停' || name === '跌停') && limitPending ? '待核验' : value}</dd></div>)}</dl>
-    <p>当日名单 {count(data.universe_count)} · 有效日线 {count(data.valid_count)} · 缺失 {count(data.missing_count)} · 覆盖率 {percent(data.coverage_ratio)}</p>
+    <dl className="breadth-grid">{metrics.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    <p>当日名单 {count(data.universe_count)} · 有效日线 {count(data.valid_count)} · 排除 {count(data.excluded_count)} · 缺失 {count(data.missing_count)} · 覆盖率 {percent(data.coverage_ratio)}</p>
     {data.latest_list_date && <p>最新已采集名单 {data.latest_list_date} · {count(data.latest_list_count)} 只</p>}
     {data.source && <p>数据来源 {data.source} · {basicAvailable ? '基础统计已通过逐证券核验' : '待验收'}</p>}
     {limitPending && <p>涨停、跌停统计待交易所逐证券价限核验，当前不计入数字。</p>}

@@ -10,7 +10,7 @@ from pydantic import BaseModel, AwareDatetime
 from app.adapters.market_data_adapter import MarketSourceError, SinaHistoryAdapter, SinaIndexHistoryAdapter, WebQuoteAdapter
 from app.market_models import DailyBar, MinuteBar, QuoteSnapshot, SHANGHAI
 from app.market_intelligence import return_pct
-from app.services.market_breadth import breadth_for_date as _breadth_for_date, verified_snapshot_breadth
+from app.services.market_breadth import verified_snapshot_breadth
 from app.services.market_intelligence import MarketIntelligenceService
 from app.services.market_indicators import calculate_daily_indicators, calculate_indicators
 from app.services.market_service import MarketService
@@ -507,8 +507,10 @@ def build_market_environment(store: MarketStore, now: datetime, *, current: bool
             except (MarketSourceError, OSError, ValueError, RuntimeError):
                 pass
         items.append(item)
-    breadth = verified_snapshot_breadth(now.astimezone(SHANGHAI).date()) if current else None
-    breadth = breadth or {"status": "unavailable", "reason": "verified_snapshot_unavailable"}
+    breadth = (
+        verified_snapshot_breadth(now.astimezone(SHANGHAI).date(), data_dir=store.db_path.parent, now=now)
+        if current else {"status": "unavailable", "reason": "verified_snapshot_unavailable"}
+    )
     available = sum(item.status == "available" for item in items)
     status = "available" if available == len(items) else (
         "partial" if any(item.latest_close is not None for item in items) else "unavailable"
@@ -586,9 +588,6 @@ def list_sectors() -> list[SectorResponse]:
 
 @router.get("/breadth", response_model=dict)
 def get_market_breadth(trade_date: date | None = None, store: MarketStore = Depends(get_market_store)) -> dict:
-    selected = trade_date or datetime.now(timezone.utc).astimezone(SHANGHAI).date()
-    snapshot = verified_snapshot_breadth(selected)
-    if snapshot is not None:
-        return snapshot
-    return {"status": "unavailable", "trade_date": selected.isoformat(),
-            "reason": "verified_snapshot_unavailable", "source": "stage4f4_verified_snapshot"}
+    now = datetime.now(timezone.utc)
+    selected = trade_date or now.astimezone(SHANGHAI).date()
+    return verified_snapshot_breadth(selected, data_dir=store.db_path.parent, now=now)

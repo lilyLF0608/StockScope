@@ -12,33 +12,48 @@ from app.services.market_requests import DAILY_CLOSE, DAILY_OPEN, trading_dates
 from app.services.market_store import MarketStore
 
 SNAPSHOT_DIR = Path(__file__).resolve().parents[3] / "report" / "stage4f4"
-SNAPSHOT_PATH = SNAPSHOT_DIR / "MARKET_BREADTH_20261222.json"
 
 
-def verified_snapshot_breadth(trade_date: date | None) -> dict | None:
+def verified_snapshot_breadth(
+    trade_date: date, *, data_dir: Path, now: datetime | None = None,
+) -> dict:
     """Read the latest immutable accepted snapshot on or before the request date."""
-    if trade_date is None or not SNAPSHOT_DIR.is_dir():
-        return None
-    try:
-        candidates = []
-        paths = set(SNAPSHOT_DIR.glob("MARKET_BREADTH_*.json")) if SNAPSHOT_DIR.is_dir() else set()
-        if SNAPSHOT_PATH.is_file():
-            paths.add(SNAPSHOT_PATH)
+    local = (now or datetime.now(timezone.utc)).astimezone(SHANGHAI)
+    last_closed_date = local.date()
+    if local.time() < DAILY_CLOSE:
+        last_closed_date -= timedelta(days=1)
+    cutoff = min(trade_date, last_closed_date)
+    candidates = {}
+    # The directory beside the market DB is on the production persistent volume.
+    for directory in (data_dir / "market_breadth", SNAPSHOT_DIR):
+        try:
+            paths = sorted(directory.glob("MARKET_BREADTH_*.json"), reverse=True)
+        except OSError:
+            continue
         for path in paths:
             try:
                 snapshot = json.loads(path.read_text(encoding="utf-8"))
-                snapshot_date = date.fromisoformat(str(snapshot.get("trade_date")))
-            except (OSError, json.JSONDecodeError, TypeError, ValueError):
+                if not isinstance(snapshot, dict):
+                    continue
+                snapshot_date = date.fromisoformat(snapshot.get("trade_date"))
+                if (snapshot_date > cutoff or snapshot_date in candidates
+                        or path.name != f"MARKET_BREADTH_{snapshot_date:%Y%m%d}.json"):
+                    continue
+                if _verified_basic(snapshot):
+                    candidates[snapshot_date] = snapshot
+            except (OSError, ValueError, TypeError):
                 continue
-            if snapshot_date <= trade_date:
-                candidates.append((snapshot_date, snapshot))
-        if not candidates:
-            return None
-        actual_date, snapshot = max(candidates, key=lambda item: item[0])
-        basic = snapshot.get("BASIC_BREADTH")
+    if candidates:
+        actual_date = max(candidates)
+        snapshot = candidates[actual_date]
+        basic = snapshot["BASIC_BREADTH"]
         limit = snapshot.get("LIMIT_BREADTH")
-        if not isinstance(basic, dict) or not isinstance(limit, dict):
-            return None
+        limits = {
+            **(limit if isinstance(limit, dict) else {}),
+            "status": "pending_verification",
+            "limit_up_count": None,
+            "limit_down_count": None,
+        }
         return {
             "status": "available",
             "trade_date": actual_date.isoformat(),
@@ -56,8 +71,8 @@ def verified_snapshot_breadth(trade_date: date | None) -> dict | None:
             "advance_count": basic.get("up_count"),
             "decline_count": basic.get("down_count"),
             "unchanged_count": basic.get("flat_count"),
-            "limit_up_count": limit.get("limit_up_count"),
-            "limit_down_count": limit.get("limit_down_count"),
+            "limit_up_count": limits["limit_up_count"],
+            "limit_down_count": limits["limit_down_count"],
             "up_ratio": basic.get("up_ratio"),
             "up_down_ratio": basic.get("up_down_ratio"),
             "advance_ratio": basic.get("up_ratio"),
@@ -66,10 +81,36 @@ def verified_snapshot_breadth(trade_date: date | None) -> dict | None:
             "source": basic.get("source"),
             "data_version": snapshot.get("data_version"),
             "basic_breadth": basic,
-            "limit_breadth": {**limit, "status": "pending_verification"},
+            "limit_breadth": limits,
         }
-    except (OSError, json.JSONDecodeError, TypeError, KeyError, ValueError):
-        return None
+    return {
+        "status": "unavailable", "trade_date": None,
+        "requested_trade_date": trade_date.isoformat(), "fallback_used": False,
+        "reason": "verified_snapshot_unavailable",
+        "basic_breadth": {"status": "unavailable"},
+        "limit_breadth": {"status": "pending_verification", "limit_up_count": None, "limit_down_count": None},
+        "limit_up_count": None, "limit_down_count": None,
+    }
+
+
+def _verified_basic(snapshot: dict) -> bool:
+    basic = snapshot.get("BASIC_BREADTH")
+    if not isinstance(basic, dict) or basic.get("status") != "available":
+        return False
+    total, excluded = snapshot.get("universe_count"), snapshot.get("excluded_count")
+    valid = basic.get("valid_count")
+    counts = [basic.get(key) for key in ("up_count", "down_count", "flat_count")]
+    if not all(type(value) is int and value >= 0 for value in (total, excluded, valid, *counts)):
+        return False
+    ratio, balance = basic.get("up_ratio"), basic.get("up_down_ratio")
+    return (
+        total == valid + excluded and valid > 0 and sum(counts) == valid
+        and basic.get("missing_count") == 0 and basic.get("coverage_ratio") == 1
+        and type(ratio) in (float, int) and 0 <= ratio <= 1
+        and ((counts[1] == 0 and balance is None)
+             or (counts[1] > 0 and type(balance) in (float, int) and 0 <= balance <= valid))
+        and bool(basic.get("source"))
+    )
 
 
 def close_reference(bar):
