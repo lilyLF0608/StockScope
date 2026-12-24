@@ -25,19 +25,45 @@ class KitPredictionDataError(RuntimeError):
 
 class KitPredictionAdapter:
     def __init__(self, prediction_root: str | Path | None = None, actual_data_root: str | Path | None = None):
-        self.prediction_root = Path(
-            prediction_root or os.getenv(
-                "STOCKSCOPE_KIT_PREDICTIONS_ROOT",
-                r"D:\KiT\phase4_stage2\runs\fixed_batch\predictions",
-            )
-        )
+        configured_prediction_root = prediction_root or os.getenv("STOCKSCOPE_KIT_PREDICTIONS_ROOT")
+        if configured_prediction_root:
+            self.prediction_root = Path(configured_prediction_root).expanduser()
+        elif os.name == "nt":
+            self.prediction_root = Path(r"D:\KiT\phase4_stage2\runs\fixed_batch\predictions")
+        else:
+            # A Railway volume can be mounted here and overridden explicitly with
+            # STOCKSCOPE_KIT_PREDICTIONS_ROOT. Missing mounts remain unavailable.
+            self.prediction_root = Path("/data/kit/phase4_stage2/runs/fixed_batch/predictions")
         self.actual_data_root = Path(
             actual_data_root or os.getenv(
                 "STOCKSCOPE_KIT_DATA_ROOT",
-                r"D:\KiT\phase4_stage2\data",
+                r"D:\KiT\phase4_stage2\data" if os.name == "nt" else "/data/kit/phase4_stage2/data",
             )
         )
-        self.experiment_path = self.prediction_root.parents[2] / "experiment.json"
+        self.experiment_path = self._find_experiment_path(self.prediction_root)
+
+    @staticmethod
+    def _find_experiment_path(prediction_root: Path) -> Path:
+        configured_path = os.getenv("STOCKSCOPE_KIT_EXPERIMENT_PATH")
+        if configured_path:
+            return Path(configured_path).expanduser()
+
+        current = prediction_root
+        for _ in range(8):
+            candidate = current / "experiment.json"
+            try:
+                if candidate.is_file():
+                    return candidate
+            except OSError:
+                pass
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+
+        # Keep a deterministic missing-file path so list_predictions can return
+        # unavailable without failing while the router is imported at startup.
+        return prediction_root / "experiment.json"
 
     @staticmethod
     def _sha256(path: Path) -> str:
@@ -297,14 +323,22 @@ class KitPredictionAdapter:
     def list_predictions(self, *, stock_code: str | None = None, anchor: date | None = None,
                          usage_type: UsageType = "historical_replay", include_paths: bool = True) -> dict[str, Any]:
         normalized_code = self._normalize_code(stock_code) if stock_code is not None else None
-        if not self.prediction_root.is_dir():
-            return {"status": "unavailable", "reason": "prediction_root_unavailable", "items": [], "rejections": []}
+        try:
+            prediction_root_available = self.prediction_root.is_dir()
+        except OSError:
+            prediction_root_available = False
+        if not prediction_root_available:
+            return {"status": "not_run", "reason": "prediction_root_unavailable", "items": [], "rejections": []}
         try:
             cases, names, expected_model = self._experiment_index()
         except KitPredictionDataError as error:
-            return {"status": "unavailable", "reason": str(error), "items": [], "rejections": []}
+            return {"status": "not_run", "reason": str(error), "items": [], "rejections": []}
         items, rejections = [], []
-        for metadata_path in sorted(self.prediction_root.glob("*/prediction.json")):
+        try:
+            metadata_paths = sorted(self.prediction_root.glob("*/prediction.json"))
+        except OSError as error:
+            return {"status": "not_run", "reason": f"prediction_root_unavailable: {error}", "items": [], "rejections": []}
+        for metadata_path in metadata_paths:
             try:
                 metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
                 code = metadata.get("code")
@@ -322,7 +356,8 @@ class KitPredictionAdapter:
             except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, KitPredictionDataError) as error:
                 rejections.append({"metadata_file": metadata_path.name, "reason": str(error)})
         items.sort(key=lambda item: (item["stock_code"], item["anchor_date"]))
-        return {"status": "available" if items else "unavailable", "count": len(items),
+        status = "available" if items else "unavailable" if rejections else "not_run"
+        return {"status": status, "count": len(items),
                 "rejected_count": len(rejections), "items": items, "rejections": rejections}
 
     @staticmethod
