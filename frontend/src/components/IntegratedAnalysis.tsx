@@ -151,20 +151,7 @@ export function IntegratedAnalysis({ symbol, onSelect, onOpenMarket }: {
     </div>
     <div className="analysis-signal-bar"><span>文本 {report?.signals.text_sentiment.direction ?? '—'}</span><span>技术 {report?.signals.technical.direction ?? '—'}</span><span>一致性 {report?.signals.consistency ?? '—'}</span><span>KiT {report?.signals.kit.status ?? market?.kit_prediction?.status ?? '—'}</span></div>
 
-    <section className="analysis-card fusion-summary" aria-label="?? C ????">
-      <div className="section-heading"><h2>?? C ????</h2><span>{report?.signals.decision_fusion?.data_quality ?? '????'}</span></div>
-      {report?.signals.decision_fusion ? <>
-        <div className="analysis-events">
-          <span>?? <b>{report.signals.decision_fusion.direction}</b></span>
-          <span>???? <b>{number(report.signals.decision_fusion.score, 4)}</b></span>
-          <span>???? <b>{report.signals.decision_fusion.conflict}</b></span>
-          <span>Control Signal <b>{report.signals.control_signal?.direction ?? 'unavailable'}</b></span>
-        </div>
-        <p className="muted">???? ?? {report.signals.decision_fusion.weights.text ?? '?'} ? ?? {report.signals.decision_fusion.weights.technical ?? '?'} ? KiT {report.signals.decision_fusion.weights.kit ?? '?'}????????????????</p>
-        <p className="muted">KiT ??20??? {percent(report.signals.control_signal?.median_return_20 == null ? null : report.signals.control_signal.median_return_20 * 100)} ? Q05/Q95 {percent(report.signals.control_signal?.q05_return_20 == null ? null : report.signals.control_signal.q05_return_20 * 100)} / {percent(report.signals.control_signal?.q95_return_20 == null ? null : report.signals.control_signal.q95_return_20 * 100)} ? ?????? {percent(report.signals.control_signal?.path_up_fraction == null ? null : report.signals.control_signal.path_up_fraction * 100)}?????????</p>
-        {report.signals.control_signal?.usage_type === 'historical_replay' && <p className="muted">???????????KiT ????? C ????????</p>}
-      </> : <p className="muted">?????????????? Control Signal?KiT ????? unavailable????????</p>}
-    </section>    <div className="analysis-grid roles-grid">{Object.entries(labels).map(([role, label]) => {
+    <div className="analysis-grid roles-grid">{Object.entries(labels).map(([role, label]) => {
       const item = report?.roles[role as keyof typeof labels]
       return <section className="analysis-card role-card" key={role}><div className="section-heading"><h2>{label}</h2><span>{item?.content?.outlook ?? item?.status}</span></div>
         {item?.content ? Object.entries({ 观点: item.content.claims, 风险: item.content.risks, 双方比较: item.content.comparison }).map(([heading, claims]) => claims?.length ? <div key={heading}><h3>{heading}</h3>{claims.map((claim, index) => <p className="role-point" key={index}>{claim.text} <em>{claim.refs.join('、')}</em></p>)}</div> : null)
