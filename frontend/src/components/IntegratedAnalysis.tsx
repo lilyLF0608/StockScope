@@ -151,20 +151,7 @@ export function IntegratedAnalysis({ symbol, onSelect, onOpenMarket }: {
     </div>
     <div className="analysis-signal-bar"><span>文本 {report?.signals.text_sentiment.direction ?? '—'}</span><span>技术 {report?.signals.technical.direction ?? '—'}</span><span>一致性 {report?.signals.consistency ?? '—'}</span><span>KiT {report?.signals.kit.status ?? market?.kit_prediction?.status ?? '—'}</span></div>
 
-    <section className="analysis-card fusion-summary" aria-label="方案 C 融合摘要">
-      <div className="section-heading"><h2>方案 C 融合摘要</h2><span>{report?.signals.decision_fusion?.data_quality ?? '等待报告'}</span></div>
-      {report?.signals.decision_fusion ? <>
-        <div className="analysis-events">
-          <span>方向 <b>{report.signals.decision_fusion.direction}</b></span>
-          <span>融合分数 <b>{number(report.signals.decision_fusion.score, 4)}</b></span>
-          <span>冲突状态 <b>{report.signals.decision_fusion.conflict}</b></span>
-          <span>Control Signal <b>{report.signals.control_signal?.direction ?? 'unavailable'}</b></span>
-        </div>
-        <p className="muted">固定权重 文本 {report.signals.decision_fusion.weights.text ?? '?'} ? 技术 {report.signals.decision_fusion.weights.technical ?? '?'} ? KiT {report.signals.decision_fusion.weights.kit ?? '?'}?缺失信号按可用权重重新归一化。</p>
-        <p className="muted">KiT 20日中位收益 {percent(report.signals.control_signal?.median_return_20 == null ? null : report.signals.control_signal.median_return_20 * 100)} ? Q05/Q95 {percent(report.signals.control_signal?.q05_return_20 == null ? null : report.signals.control_signal.q05_return_20 * 100)} / {percent(report.signals.control_signal?.q95_return_20 == null ? null : report.signals.control_signal.q95_return_20 * 100)} ? 路径上涨占比 {percent(report.signals.control_signal?.path_up_fraction == null ? null : report.signals.control_signal.path_up_fraction * 100)}?未校准路径统计?</p>
-        {report.signals.control_signal?.usage_type === 'historical_replay' && <p className="muted">历史回放，非实时预测。KiT 仅作为方案 C 的一个输入信号。</p>}
-      </> : <p className="muted">生成报告后显示决策级后融合和 Control Signal。KiT 缺失时保留 unavailable，不生成替代值。</p>}
-    </section>    <div className="analysis-grid roles-grid">{Object.entries(labels).map(([role, label]) => {
+    <div className="analysis-grid roles-grid">{Object.entries(labels).map(([role, label]) => {
       const item = report?.roles[role as keyof typeof labels]
       return <section className="analysis-card role-card" key={role}><div className="section-heading"><h2>{label}</h2><span>{item?.content?.outlook ?? item?.status}</span></div>
         {item?.content ? Object.entries({ 观点: item.content.claims, 风险: item.content.risks, 双方比较: item.content.comparison }).map(([heading, claims]) => claims?.length ? <div key={heading}><h3>{heading}</h3>{claims.map((claim, index) => <p className="role-point" key={index}>{claim.text} <em>{claim.refs.join('、')}</em></p>)}</div> : null)
